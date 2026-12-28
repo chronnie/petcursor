@@ -12,9 +12,6 @@ mod windows;
 
 /// The window is wider than the pet's box, so that enlarged frames are not cut off
 const WINDOW_SCALE: f64 = 1.8;
-/// Images kept per pet
-const KEEP: usize = 24;
-
 fn main() {
     #[cfg(target_os = "macos")]
     macos::run();

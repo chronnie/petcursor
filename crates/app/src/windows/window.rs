@@ -175,7 +175,7 @@ impl SettingsWindow {
                 scale,
                 numbers,
                 preview: Surface::new(px(LEFT), px(LEFT)),
-                artist: Artist::new(petcursor_art::PRESETS[0].1, 2),
+                artist: Artist::new(petcursor_art::PRESETS[0].1),
                 ticks: 0,
                 tabs: 0,
                 empty: false,

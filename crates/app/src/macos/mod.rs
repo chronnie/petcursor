@@ -3,7 +3,7 @@
 //! pet's body.
 mod window;
 
-use crate::{artist::*, settings::*, KEEP, WINDOW_SCALE};
+use crate::{artist::*, settings::*, WINDOW_SCALE};
 use objc2::{
     define_class, msg_send,
     rc::Retained,
@@ -50,29 +50,21 @@ define_class!(
 /// A layer that shows one image, and only makes a new one when that changes
 struct Picture {
     layer: Retained<CALayer>,
-    images: Vec<(u16, bool, CFRetained<CGImage>)>,
+    images: Recent<u16, Option<(CFRetained<CGImage>, bool)>>,
 }
 
 impl Picture {
     fn new() -> Picture {
-        Picture { layer: CALayer::new(), images: Vec::new() }
+        Picture { layer: CALayer::new(), images: Recent::new(24) }
     }
 
     /// Shows a frame in a box of the given size around the middle of a square
     fn show(&mut self, artist: &mut Artist, frame: usize, mirrored: bool, size: f64, side: f64) {
-        let key = frame as u16;
-        if let Some(i) = self.images.iter().position(|k| k.0 == key) {
-            let hit = self.images.remove(i);
-            self.images.push(hit);
-        } else {
+        let picture = self.images.get(frame as u16, || {
             let (pixels, flipped) = artist.image(frame);
-            let Some(image) = cg_image(&pixels) else { return };
-            if self.images.len() >= KEEP {
-                self.images.remove(0);
-            }
-            self.images.push((key, flipped, image));
-        }
-        let (_, flipped, image) = self.images.last().unwrap();
+            cg_image(&pixels).map(|image| (image, flipped))
+        });
+        let Some((image, flipped)) = picture else { return };
         let (anchor, scale) = anchor_and_scale(frame_name(frame).0);
         let across = if mirrored != *flipped { -scale } else { scale };
         let image: &AnyObject = image.as_ref();
@@ -88,8 +80,9 @@ impl Picture {
     }
 }
 
-fn cg_image(rgba: &[u8]) -> Option<CFRetained<CGImage>> {
-    let data = CFData::from_bytes(rgba);
+fn cg_image(pixels: &[u32]) -> Option<CFRetained<CGImage>> {
+    let rgba: Vec<u8> = pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
+    let data = CFData::from_bytes(&rgba);
     let provider = CGDataProvider::with_cf_data(Some(&data))?;
     let space = CGColorSpace::new_device_rgb()?;
     let info = CGBitmapInfo(CGImageAlphaInfo::Last.0);
@@ -150,7 +143,7 @@ impl PetWindow {
         panel.setContentView(Some(&view));
         let picture = Picture::new();
         view.layer().unwrap().addSublayer(&picture.layer);
-        PetWindow { panel, artist: Artist::new(pet.look, 2), picture, size: 0., shown: None, at: None, interactive: false }
+        PetWindow { panel, artist: Artist::new(pet.look), picture, size: 0., shown: None, at: None, interactive: false }
     }
 
     fn set_pet(&mut self, pet: &PetSettings) {

@@ -150,7 +150,7 @@ impl SettingsWindow {
             });
         }
         let _timer = timer(delegate, PREVIEW_TICK as f64 / 1000., sel!(previewTick:));
-        let artist = Artist::new(petcursor_art::PRESETS[0].1, 2);
+        let artist = Artist::new(petcursor_art::PRESETS[0].1);
         SettingsWindow { window, tabs, add, remove, login, widgets, preview, picture, artist, ticks: 0, _timer, selected: 0 }
     }
 

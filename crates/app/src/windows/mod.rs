@@ -3,7 +3,7 @@
 //! pet's body.
 mod window;
 
-use crate::{artist::*, settings::*, KEEP, WINDOW_SCALE};
+use crate::{artist::*, settings::*, WINDOW_SCALE};
 use petcursor_brain::{anchor_and_scale, frame_name, PetView, World};
 use std::{
     cell::{Cell, RefCell},
@@ -25,6 +25,8 @@ const TRAY: u32 = WM_APP + 1;
 /// Milliseconds between two steps
 const FAST: u32 = 15;
 const SLOW: u32 = 100;
+/// Pictures kept per pet, ready for the screen. Running in circles takes 48.
+const KEEP: usize = 64;
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -42,7 +44,7 @@ fn render(artist: &mut Artist, frame: usize, mirrored: bool, size: f64, side: i3
         if x < 0 || y < 0 || x >= n || y >= n {
             return [0.; 4];
         }
-        let p = &pixels[(y * n + x) as usize * 4..][..4];
+        let p = pixels[(y * n + x) as usize].to_le_bytes();
         let a = p[3] as f32;
         [p[0] as f32 * a / 255., p[1] as f32 * a / 255., p[2] as f32 * a / 255., a]
     };
@@ -144,7 +146,7 @@ struct PetWindow {
     surface: Option<Surface>,
     artist: Artist,
     size: f64,
-    rendered: Vec<((u16, bool), Vec<u32>)>,
+    rendered: Recent<(u16, bool), Cropped>,
     shown: Option<(u16, bool)>,
     at: (i32, i32),
     interactive: bool,
@@ -161,9 +163,9 @@ impl PetWindow {
         PetWindow {
             hwnd,
             surface: None,
-            artist: Artist::new(pet.look, 2),
+            artist: Artist::new(pet.look),
             size: 0.,
-            rendered: Vec::new(),
+            rendered: Recent::new(KEEP),
             shown: None,
             at: (0, 0),
             interactive: false,
@@ -191,16 +193,12 @@ impl PetWindow {
         let key = (v.frame, v.mirrored);
         let at = (v.x - side / 2, v.y - side / 2);
         if self.shown != Some(key) {
-            if let Some(i) = self.rendered.iter().position(|r| r.0 == key) {
-                let hit = self.rendered.remove(i);
-                self.rendered.push(hit);
-            } else {
-                if self.rendered.len() >= KEEP {
-                    self.rendered.remove(0);
-                }
-                self.rendered.push((key, render(&mut self.artist, v.frame as usize, v.mirrored, self.size, side)));
-            }
-            surface.pixels().copy_from_slice(&self.rendered.last().unwrap().1);
+            let (artist, size) = (&mut self.artist, self.size);
+            let picture = self.rendered.get(key, || {
+                let picture = render(artist, v.frame as usize, v.mirrored, size, side);
+                Cropped::new(&picture, side as usize)
+            });
+            picture.copy_to(surface.pixels());
             let (to, size, from) = (POINT { x: at.0, y: at.1 }, SIZE { cx: side, cy: side }, POINT { x: 0, y: 0 });
             let blend =
                 BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
