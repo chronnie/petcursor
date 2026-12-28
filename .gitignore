@@ -1,7 +1,6 @@
-target/
-dist/
+/target/
+/dist/
 *.res
-win/meo.rc
-core/meo.js
-nao/tests/vet.txt
+/crates/brain/tests/trace.txt
+__pycache__/
 .DS_Store

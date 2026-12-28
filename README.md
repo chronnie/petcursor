@@ -1,52 +1,101 @@
-# Mèo desktop 🐱
+# PetCursor 🐱
 
-Hai con mèo sống trên màn hình và chạy theo chuột: một con cam, một con tam thể tai cụp.
+Two cats that live on your desktop and chase your mouse pointer. One is ginger, the other is a calico with folded ears.
 
-![Mèo cam và mèo tam thể](anh/hai-meo.png)
+[Tiếng Việt](README.vi.md)
 
-- Chạy theo chuột, tới nơi thì ngồi liếm lông rồi ngủ.
-- Click để chơi, giữ chuột trái để nhấc lên và ném, lắc chuột cạnh mèo thì nó dỗi, click để dỗ.
-- Mèo tam thể luôn né mèo cam, lâu lâu chạy một vòng quanh chuột.
-- Click xuyên qua được, chỉ đúng thân mèo mới nhận chuột.
+![The cats running after the pointer](docs/demo.gif)
 
-## Cài
+## What they do
 
-Tải ở trang [Releases](../../releases).
+- **Chase** the pointer in twelve directions, sit down next to it, groom, and fall asleep when nothing happens.
+- **Play.** Click a cat and it swipes a paw, tumbles, rolls over or jumps. Hold the left button to pick it up, then throw it.
+- **Sulk.** Shake the pointer next to a cat, or throw it, and it runs off and avoids you. Click the sad cat to make up.
+- **Keep their distance.** The calico never sits on top of the ginger cat, and now and then runs a lap around the pointer.
+- **Stay out of the way.** Clicks go through to the window below, except on the cat's body.
 
-**Windows 10/11 (64-bit):** tải `Meo.exe` rồi mở. File chưa ký số nên SmartScreen sẽ hỏi: *More info → Run anyway*.
+![Poses of both cats](docs/cats.png)
 
-**macOS 12 trở lên (Intel và Apple Silicon):** giải nén `Meo-mac.zip`, kéo `Meo.app` vào Applications rồi mở. App chưa được Apple chứng thực nên lần đầu macOS sẽ chặn: vào *System Settings → Privacy & Security → Open Anyway*.
+## Install
 
-**Ubuntu 25.10 (GNOME 49):** cài mèo cam từ [Eye and Mouse Extended](https://extensions.gnome.org/extension/3139/eye-extended/), tải mã nguồn repo này về, chạy trong thư mục đó:
+Downloads are on the [releases page](https://github.com/chronnie/petcursor/releases).
+
+| System | How |
+|---|---|
+| **Windows** 10/11, 64-bit | Download `PetCursor.exe` and open it. There is nothing to install. |
+| **macOS** 12 or later, Intel and Apple silicon | Unzip `PetCursor-macos.zip`, move `PetCursor.app` to Applications and open it. |
+| **Linux** with GNOME 49 | See [below](#gnome). |
+
+The programs are not signed, so the system warns you the first time:
+
+- **Windows:** in the SmartScreen window, choose *More info*, then *Run anyway*.
+- **macOS:** open *System Settings → Privacy & Security* and choose *Open Anyway*.
+
+Every release comes with `SHA256SUMS.txt` to check your download against.
+
+### GNOME
+
+On Wayland a normal program cannot see the pointer outside its own windows, so here the calico cat is a GNOME Shell extension. The ginger cat comes from the extension it is based on.
+
+1. Install [Eye and Mouse Extended](https://extensions.gnome.org/extension/3139/eye-extended/).
+2. Get this repository and run the installer:
+
+   ```bash
+   git clone https://github.com/chronnie/petcursor.git
+   cd petcursor
+   ./gnome/install.sh   # add --upright-ears for a calico without folded ears
+   ```
+
+3. Log out and back in.
+
+Only GNOME 49 (for example Ubuntu 25.10) has been tested.
+
+## Settings
+
+Click the cat icon in the notification area on Windows, or 🐱 in the menu bar on macOS:
+
+- show or hide each cat,
+- choose a size: small, medium or large,
+- start at login,
+- quit.
+
+On GNOME, use the **Cat** switch and settings of Eye and Mouse Extended. They apply to both cats.
+
+## Uninstall
+
+- **Windows:** turn off *Start at login*, quit, and delete `PetCursor.exe`. The settings are in the registry under `HKEY_CURRENT_USER\Software\PetCursor`.
+- **macOS:** turn off *Start at login*, quit, and delete the app. To remove its settings, run `defaults delete io.github.chronnie.petcursor`.
+- **GNOME:** run `gnome-extensions uninstall calico-cat@petcursor`.
+
+## Privacy
+
+PetCursor makes no network connections and collects nothing. It reads the position of the pointer and the state of the left mouse button, because the cats need them, and stores nothing but its settings.
+
+## How heavy is it?
+
+Measured with both cats, as a share of one CPU core:
+
+| | Chasing | Asleep | Memory |
+|---|---|---|---|
+| Windows (GitHub's virtual machine) | about 12% | about 0% | 8 MB |
+| macOS (Intel Mac) | about 10% | 0.2% | 15 MB |
+
+Most of the work while chasing is the system moving the windows.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs).
 
 ```bash
-./ubuntu/cai.sh          # thêm --tai-dung nếu thích tai dựng
+cargo run --release -p petcursor   # on Windows or macOS
+packaging/macos/build.sh           # PetCursor.app for Intel and Apple silicon
+packaging/windows/build.sh         # PetCursor.exe from macOS or Linux
 ```
 
-rồi đăng xuất và đăng nhập lại.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the code, the tests and how the calico was drawn.
 
-Trên Windows và Mac, bấm biểu tượng mèo ở khay hệ thống / thanh menu để bật tắt từng con, đổi cỡ, cho mở cùng máy hoặc thoát.
+## Credits and license
 
-## Riêng tư
+The ginger cat, its drawings and its behavior are the work of alexeylovchikov, from [Eye and Mouse Extended](https://github.com/alexeylovchikov/eye-extended-shell-extension) (GPL-3.0). The calico is a recolored and reshaped version of it. The idea goes back to *Neko* and *oneko*, the desktop cats of around 1990.
 
-App không kết nối mạng, không thu thập gì. Nó chỉ đọc vị trí và trạng thái nút chuột để mèo biết đường chạy. Cài đặt lưu trên máy: `HKCU\Software\Meo` (Windows), `UserDefaults` (Mac).
-
-Bản phát hành được build trên GitHub Actions từ chính mã nguồn này, kèm `SHA256SUMS.txt` để đối chiếu.
-
-## Mã nguồn
-
-| Thư mục | Nội dung |
-|---|---|
-| `nao/` | Não mèo bằng Rust, không dùng thư viện ngoài |
-| `app/` | Vỏ Windows và macOS bằng Rust |
-| `ubuntu/` | Extension GNOME cho mèo tam thể (JavaScript, vì GNOME Shell chỉ chạy JS) |
-| `core/` | Hình mèo |
-| `cong-cu/` | Script tô màu, cụp tai, và kiểm não Rust khớp bản JS |
-
-Thư viện ngoài được giữ ở mức tối thiểu: Windows chỉ dùng `windows-sys` của Microsoft, macOS dùng họ `objc2`. Phiên bản và mã băm khoá trong `Cargo.lock`.
-
-Build: `mac/build.sh` trên Mac. Với Windows xem các bước trong `.github/workflows/build.yml`, hoặc `win/build.sh` để build chéo từ Mac/Linux.
-
-## Nguồn gốc và giấy phép
-
-Mèo cam, hình vẽ gốc và hành vi của mèo là của [Eye and Mouse Extended](https://github.com/alexeylovchikov/eye-extended-shell-extension) (© alexeylovchikov, GPL-3.0). Mèo tam thể là bản tô lại và chỉnh hình từ mèo cam đó. Dự án này phát hành theo **GPL-3.0-or-later**, xem [LICENSE](LICENSE).
+PetCursor is free software under the [GNU General Public License](LICENSE), version 3 or later.

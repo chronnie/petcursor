@@ -19,25 +19,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "meo"
-version = "1.0.0"
-dependencies = [
- "meo-nao",
- "objc2",
- "objc2-app-kit",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation",
- "objc2-quartz-core",
- "objc2-service-management",
- "windows-sys",
-]
-
-[[package]]
-name = "meo-nao"
-version = "1.0.0"
-
-[[package]]
 name = "objc2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -147,6 +128,25 @@ dependencies = [
  "objc2-foundation",
  "objc2-security",
 ]
+
+[[package]]
+name = "petcursor"
+version = "1.0.0"
+dependencies = [
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation",
+ "objc2-quartz-core",
+ "objc2-service-management",
+ "petcursor-brain",
+ "windows-sys",
+]
+
+[[package]]
+name = "petcursor-brain"
+version = "1.0.0"
 
 [[package]]
 name = "windows-link"

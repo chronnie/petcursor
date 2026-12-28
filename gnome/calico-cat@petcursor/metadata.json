@@ -1,0 +1,8 @@
+{
+  "uuid": "calico-cat@petcursor",
+  "name": "PetCursor Calico Cat",
+  "description": "A calico cat that runs around the pointer together with the ginger cat of Eye and Mouse Extended, and never sits on top of it. It follows the Cat settings of that extension, which must be installed. Based on Eye and Mouse Extended by alexeylovchikov, GPL-3.0.",
+  "shell-version": ["49"],
+  "url": "https://github.com/chronnie/petcursor",
+  "version-name": "1.0.0"
+}
