@@ -26,7 +26,7 @@ Mở **Settings…** từ biểu tượng mèo ở khay hệ thống (Windows) h
 
 Chỉnh tới đâu thấy ngay tới đó.
 
-![Màn hình cài đặt trên macOS](docs/settings.png)
+![Màn hình cài đặt trên Windows](docs/settings-windows.png)
 
 ## Cài đặt
 

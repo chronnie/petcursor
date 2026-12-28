@@ -26,7 +26,13 @@ Open **Settings…** from the cat icon in the notification area on Windows, or f
 
 You see every change at once, on the preview and on the screen.
 
-![The settings window on macOS](docs/settings.png)
+![The settings window on Windows](docs/settings-windows.png)
+
+<details><summary>On macOS</summary>
+
+![The settings window on macOS](docs/settings-macos.png)
+
+</details>
 
 ## Install
 
@@ -82,14 +88,14 @@ PetCursor makes no network connections and collects nothing. It reads the positi
 
 ## How heavy is it?
 
-Measured with both cats, as a share of one CPU core:
+Measured with three pets, as a share of one CPU core:
 
 | | Chasing | Asleep | Memory |
 |---|---|---|---|
-| Windows (GitHub's virtual machine) | about 12% | about 0% | 8 MB |
-| macOS (Intel Mac) | about 10% | 0.2% | 15 MB |
+| Windows (GitHub's virtual machine) | about 20% | about 0% | 21 MB |
+| macOS (Intel Mac) | about 10% | 0.2% | 43 MB |
 
-Most of the work while chasing is the system moving the windows.
+The first laps take a little more, because every image is drawn once, when it is first needed. After that, most of the work is the system moving the windows.
 
 ## Build it yourself
 
