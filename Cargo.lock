@@ -140,9 +140,14 @@ dependencies = [
  "objc2-foundation",
  "objc2-quartz-core",
  "objc2-service-management",
+ "petcursor-art",
  "petcursor-brain",
  "windows-sys",
 ]
+
+[[package]]
+name = "petcursor-art"
+version = "1.0.0"
 
 [[package]]
 name = "petcursor-brain"

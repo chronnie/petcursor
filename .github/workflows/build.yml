@@ -8,17 +8,17 @@ on:
 permissions:
   contents: read
 jobs:
-  brain:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: cargo fmt --all --check
       - run: tools/bundle_brain.sh
-      - name: The cats never overlap
+      - name: The cats of the GNOME version never overlap
         run: node tools/check_overlap.js
-      - name: The Rust brain matches the JavaScript one
-        run: node tools/record_trace.js && cargo test --release --locked -p petcursor-brain
+      - name: Behavior, drawing and settings
+        run: node tools/record_trace.js && cargo test --release --locked
 
   windows:
     runs-on: windows-latest
@@ -40,11 +40,14 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $env:PETCURSOR_SNAPSHOT = "$PWD\snapshots\cat"
+          $env:PETCURSOR_CONFIG = "$PWD\config"
+          $env:PETCURSOR_SNAPSHOT = "$PWD\snapshots\pet"
           $p = Start-Process dist/PetCursor.exe -PassThru
-          if (-not $p.WaitForExit(20000)) { throw 'it did not quit after the snapshot' }
+          if (-not $p.WaitForExit(30000)) { throw 'it did not quit after the snapshot' }
+          if ($p.ExitCode) { throw "the rehearsal failed: $($p.ExitCode)" }
           $env:PETCURSOR_SNAPSHOT = $null
-          foreach ($i in 0, 1) { if (-not (Test-Path "snapshots/cat-$i.bmp")) { throw "no picture of cat $i" } }
+          foreach ($i in 0, 1, 'settings') { if (-not (Test-Path "snapshots/pet-$i.bmp")) { throw "no picture of $i" } }
+          Add-Content config/settings.txt "`n[pet]`nname = Husky`nspecies = dog`npattern = solid`nmain = #707886`nlight = #f6f8fa`nplace = bottom-right"
 
           $p = Start-Process dist/PetCursor.exe -PassThru
           function Cpu { $p.Refresh(); if ($p.HasExited) { throw 'it crashed' }; $p.TotalProcessorTime.TotalSeconds }
@@ -77,8 +80,8 @@ jobs:
       - name: Run it
         run: |
           mkdir -p snapshots
-          PETCURSOR_SNAPSHOT=snapshots/cat dist/PetCursor.app/Contents/MacOS/PetCursor
-          ls -l snapshots/cat-0.png snapshots/cat-1.png
+          PETCURSOR_CONFIG="$PWD/config" PETCURSOR_SNAPSHOT=snapshots/pet dist/PetCursor.app/Contents/MacOS/PetCursor
+          ls -l snapshots/pet-0.png snapshots/pet-1.png snapshots/pet-settings.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: macos, path: dist/PetCursor-macos.zip, if-no-files-found: error }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -86,7 +89,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [brain, windows, macos]
+    needs: [tests, windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write

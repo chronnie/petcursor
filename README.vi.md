@@ -1,18 +1,32 @@
 # PetCursor 🐱
 
-Hai con mèo sống trên màn hình và chạy theo chuột: một con cam, một con tam thể tai cụp.
+Mèo và chó sống trên màn hình và chạy theo chuột. Nuôi được tối đa ba con, hình dáng tuỳ ý bạn.
 
 [English](README.md)
 
 ![Hai con mèo chạy theo chuột](docs/demo.gif)
 
-## Mèo làm gì
+## Chúng làm gì
 
 - **Đuổi theo chuột**, tới nơi thì ngồi xuống liếm lông, để yên một lúc thì ngủ.
-- **Chơi:** click vào mèo để nó vẫy chân, lộn nhào, lăn hoặc nhảy. Giữ chuột trái để nhấc lên rồi ném.
-- **Dỗi:** lắc chuột cạnh mèo hoặc ném nó thì nó bỏ chạy và tránh mặt. Click vào con mèo buồn để dỗ.
-- **Không đè lên nhau:** mèo tam thể luôn né mèo cam, lâu lâu chạy một vòng quanh chuột.
-- **Không vướng:** click xuyên qua được, trừ đúng thân mèo.
+- **Chơi:** click vào con vật để nó vẫy chân, lộn nhào, lăn hoặc nhảy. Giữ chuột trái để nhấc lên rồi ném.
+- **Dỗi:** lắc chuột cạnh nó hoặc ném nó thì nó bỏ chạy và tránh mặt. Click vào con đang buồn để dỗ.
+- **Không đè lên nhau:** chúng luôn né nhau, lâu lâu có con chạy một vòng quanh chuột.
+- **Không vướng:** click xuyên qua được, trừ đúng thân con vật.
+
+## Tạo con vật của riêng bạn
+
+![Mười hai kiểu mèo và chó có sẵn](docs/pets.png)
+
+Mở **Settings…** từ biểu tượng mèo ở khay hệ thống (Windows) hoặc 🐱 trên thanh menu (macOS). Mỗi con chỉnh được:
+
+- **Ngoại hình:** chọn một trong mười hai kiểu trên, hoặc tự phối loài, kiểu lông, ba màu, kiểu tai và độ tròn của mặt.
+- **Cỡ** và **tên**.
+- **Chỗ đứng:** tự do quanh chuột, luôn ở một phía của chuột, hoặc ở nhà tại một góc màn hình và chỉ chạy ra khi chuột tới gần.
+
+Chỉnh tới đâu thấy ngay tới đó.
+
+![Màn hình cài đặt trên macOS](docs/settings.png)
 
 ## Cài đặt
 
@@ -34,7 +48,7 @@ Có cảnh báo là vì chương trình chưa được ký số. Mỗi bản ph�
 
 ## Tuỳ chỉnh
 
-Bấm biểu tượng mèo ở khay hệ thống (Windows) hoặc 🐱 trên thanh menu (macOS) để ẩn hiện từng con, đổi cỡ, cho mở cùng máy hoặc thoát. Trên GNOME, dùng công tắc **Cat** của Eye and Mouse Extended, áp dụng cho cả hai con.
+Menu ở biểu tượng mèo còn để ẩn hiện từng con, cho mở cùng máy và thoát. Bản GNOME hiện có hai con mèo và chưa có màn hình cài đặt riêng, dùng công tắc **Cat** của Eye and Mouse Extended, áp dụng cho cả hai con.
 
 ## Riêng tư
 
@@ -42,4 +56,4 @@ PetCursor không kết nối mạng và không thu thập gì. Nó chỉ đọc 
 
 ## Nguồn gốc và giấy phép
 
-Mèo cam, hình vẽ và hành vi của mèo là của alexeylovchikov, từ [Eye and Mouse Extended](https://github.com/alexeylovchikov/eye-extended-shell-extension) (GPL-3.0). Mèo tam thể là bản tô lại và chỉnh hình từ con mèo đó. PetCursor phát hành theo [GPL](LICENSE) phiên bản 3 trở lên.
+Mèo cam, hình vẽ và hành vi của mèo là của alexeylovchikov, từ [Eye and Mouse Extended](https://github.com/alexeylovchikov/eye-extended-shell-extension) (GPL-3.0). Các con vật khác, kể cả chó, là bản tô lại và chỉnh hình từ con mèo đó, do PetCursor tự vẽ. PetCursor phát hành theo [GPL](LICENSE) phiên bản 3 trở lên.

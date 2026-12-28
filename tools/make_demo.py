@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Draws docs/demo.gif from target/demo.json, and docs/cats.png. Needs Pillow.
+# Draws docs/demo.gif from target/demo.json. Needs Pillow.
 # usage: tools/bundle_brain.sh && node tools/make_demo.js && python3 tools/make_demo.py
 import json
 from pathlib import Path
@@ -31,10 +31,3 @@ for moment in demo["scene"]:
     ImageDraw.Draw(frame).polygon([(x + a, y + b) for a, b in arrow], fill="black", outline="white")
     frames.append(frame.convert("RGB").quantize(96, dither=Image.Dither.NONE))
 frames[0].save(ROOT / "docs/demo.gif", save_all=True, append_images=frames[1:], duration=demo["delay"], loop=0, optimize=True)
-
-poses = ["right-0", "groom-0", "jump-0", "swipe-2", "sleep-0"]
-sheet = Image.new("RGBA", (192 * len(poses), 192 * len(CATS)))
-for row, cat in enumerate(CATS):
-    for column, pose in enumerate(poses):
-        sheet.alpha_composite(Image.open(ROOT / f"assets/{cat}/{pose}.png").convert("RGBA"), (column * 192, row * 192))
-sheet.crop(sheet.getbbox()).save(ROOT / "docs/cats.png")

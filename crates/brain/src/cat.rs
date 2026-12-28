@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! How the cats behave. A port of catBrain.js from Eye and Mouse Extended
-//! (c) alexeylovchikov, and of calicoBrain.js from this repository.
+//! How one pet behaves. A port of catBrain.js from Eye and Mouse Extended
+//! (c) alexeylovchikov, and of calicoBrain.js from this repository (see companion.rs).
 //! Coordinates have their origin at the top left, with y pointing down.
+use crate::companion::Companion;
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -66,9 +67,9 @@ const HELD: usize = 3;
 const PET: usize = 4;
 const SWIPE: usize = 17;
 const TUMBLE: usize = 18;
-const SLEEP_EAR: usize = 21;
+pub(crate) const SLEEP_EAR: usize = 21;
 const STRETCH: usize = 22;
-const TURN: usize = 23;
+pub(crate) const TURN: usize = 23;
 const HAPPY: usize = 24;
 const HUNT: usize = 25;
 const REACTIONS: [[f64; 8]; 4] = [
@@ -129,16 +130,16 @@ fn deg_wrap(d: f64) -> f64 {
 fn angle_diff(a: f64, b: f64) -> f64 {
     deg_wrap(a - b).abs()
 }
-fn clamp(v: f64, a: f64, b: f64) -> f64 {
+pub(crate) fn clamp(v: f64, a: f64, b: f64) -> f64 {
     v.max(a).min(b)
 }
-fn wrap(a: f64) -> f64 {
+pub(crate) fn wrap(a: f64) -> f64 {
     a.sin().atan2(a.cos())
 }
-fn inside(p: Pt, b: &Bounds) -> bool {
+pub(crate) fn inside(p: Pt, b: &Bounds) -> bool {
     p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom
 }
-fn around(c: Pt, r: f64, a: f64) -> Pt {
+pub(crate) fn around(c: Pt, r: f64, a: f64) -> Pt {
     Pt { x: c.x + r * a.cos(), y: c.y + r * a.sin() }
 }
 fn direction_for(dx: f64, dy: f64) -> usize {
@@ -155,87 +156,68 @@ fn direction_for(dx: f64, dy: f64) -> usize {
 /// Each screen is its full area (x, y, width, height), then its work area in the same form
 pub struct Screens {
     pub list: Vec<[f64; 8]>,
-    pub size: f64,
 }
 impl Screens {
-    pub fn at(&self, x: f64, y: f64) -> Bounds {
+    /// Where the center of a pet of this size may be, on the screen with that point
+    pub fn at(&self, x: f64, y: f64, size: f64) -> Bounds {
         let m = self.list.iter().find(|r| x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]).unwrap_or(&self.list[0]);
-        let h = self.size / 2.;
+        let h = size / 2.;
         Bounds { left: m[4] + h, top: m[5] + h, right: (m[4] + h).max(m[4] + m[6] - h), bottom: (m[5] + h).max(m[5] + m[7] - h) }
     }
 }
 
-struct Lap {
-    cursor: Pt,
-    radius: f64,
-    turned: f64,
-    time: f64,
-    dir: f64,
-    angle: f64,
-}
-/// What only the calico cat has
-struct Calico {
-    ring: f64,
-    sep: f64,
-    buffer: f64,
-    real: Pt,
-    side: f64,
-    lap: Option<Lap>,
-    lap_decided: bool,
-    stuck: f64,
-    stuck_from: Option<Pt>,
-    settled: Option<(Pt, Pt)>,
-}
-
 pub struct Cat {
-    k: f64,
-    stop: f64,
+    pub(crate) size: f64,
+    pub(crate) k: f64,
+    pub(crate) stop: f64,
     pub p: Pt,
     pub state: State,
     pub sprite: usize,
     pub frame: usize,
-    dir: usize,
-    left: bool,
-    phase: f64,
-    rest: f64,
-    reaction: usize,
-    reaction_t: f64,
-    last_reaction: Option<usize>,
-    avoid_t: f64,
-    pet_t: f64,
-    escape: Option<usize>,
-    last_escape: Option<usize>,
+    pub(crate) dir: usize,
+    pub(crate) left: bool,
+    pub(crate) phase: f64,
+    pub(crate) rest: f64,
+    pub(crate) reaction: usize,
+    pub(crate) reaction_t: f64,
+    pub(crate) last_reaction: Option<usize>,
+    pub(crate) avoid_t: f64,
+    pub(crate) pet_t: f64,
+    pub(crate) escape: Option<usize>,
+    pub(crate) last_escape: Option<usize>,
     pub pressing: bool,
-    press_t: f64,
-    drag: Pt,
-    vel: Pt,
-    throw_t: f64,
-    streak: u32,
-    floor: f64,
-    sh_origin: Option<Pt>,
-    sh_extreme: f64,
-    sh_dir: f64,
-    sh_strokes: u32,
-    sh_t: f64,
-    amb_t: f64,
-    amb_mirror: bool,
-    amb_cool: f64,
-    ear_cool: f64,
-    sample: Option<Pt>,
-    still: f64,
-    run_t: f64,
-    heading: Option<f64>,
-    grace: f64,
-    hunt: Pt,
-    po_from: Pt,
-    po_to: Pt,
+    pub(crate) press_t: f64,
+    pub(crate) drag: Pt,
+    pub(crate) vel: Pt,
+    pub(crate) throw_t: f64,
+    pub(crate) streak: u32,
+    pub(crate) floor: f64,
+    pub(crate) sh_origin: Option<Pt>,
+    pub(crate) sh_extreme: f64,
+    pub(crate) sh_dir: f64,
+    pub(crate) sh_strokes: u32,
+    pub(crate) sh_t: f64,
+    pub(crate) amb_t: f64,
+    pub(crate) amb_mirror: bool,
+    pub(crate) amb_cool: f64,
+    pub(crate) ear_cool: f64,
+    pub(crate) sample: Option<Pt>,
+    pub(crate) still: f64,
+    pub(crate) run_t: f64,
+    pub(crate) heading: Option<f64>,
+    pub(crate) grace: f64,
+    pub(crate) hunt: Pt,
+    pub(crate) po_from: Pt,
+    pub(crate) po_to: Pt,
     pub rng: Rng,
-    calico: Option<Calico>,
+    pub(crate) companion: Option<Companion>,
 }
 
 impl Cat {
-    pub fn ginger(size: f64, stop: f64, p: Pt, rng: Rng) -> Cat {
+    /// A pet that runs straight at the pointer and stops short of it
+    pub fn new(size: f64, stop: f64, p: Pt, rng: Rng) -> Cat {
         Cat {
+            size,
             k: size / BASE_SIZE,
             stop,
             p,
@@ -278,24 +260,8 @@ impl Cat {
             po_from: p,
             po_to: p,
             rng,
-            calico: None,
+            companion: None,
         }
-    }
-    pub fn calico(size: f64, ring: f64, p: Pt, rng: Rng) -> Cat {
-        let mut c = Cat::ginger(size, 8. * size / BASE_SIZE, p, rng);
-        c.calico = Some(Calico {
-            ring: ring.max(size * 0.6),
-            sep: size * 1.15,
-            buffer: size * 1.4,
-            real: p,
-            side: 1.,
-            lap: None,
-            lap_decided: false,
-            stuck: 0.,
-            stuck_from: None,
-            settled: None,
-        });
-        c
     }
     pub fn mirrored(&self) -> bool {
         match self.state {
@@ -318,8 +284,8 @@ impl Cat {
     }
 
     fn shook(&mut self, cursor: Pt, distance: f64, dt: f64) -> bool {
-        // The calico runs to a seat, not to the pointer, so look at the real pointer
-        let (cursor, distance) = match &self.calico {
+        // A companion runs to a seat, not to the pointer, so look at the real pointer
+        let (cursor, distance) = match &self.companion {
             Some(t) => (t.real, dist(t.real, self.p)),
             None => (cursor, distance),
         };
@@ -347,7 +313,7 @@ impl Cat {
     }
 
     fn flee(&mut self, cursor: Pt, dt: f64, sc: &Screens) -> bool {
-        let b = sc.at(self.p.x, self.p.y);
+        let b = sc.at(self.p.x, self.p.y, self.size);
         let here = (self.p.x - cursor.x).powi(2) + (self.p.y - cursor.y).powi(2);
         let step = 440. * self.k * dt;
         let mut opt: [Option<(f64, Pt)>; 12] = [None; 12];
@@ -398,7 +364,7 @@ impl Cat {
     fn update_throw(&mut self, dt: f64, sc: &Screens) {
         self.throw_t += dt;
         if self.state == Thrown {
-            let b = sc.at(self.p.x, self.p.y);
+            let b = sc.at(self.p.x, self.p.y, self.size);
             self.vel.y += 1350. * self.k * dt;
             let (nx, ny) = (self.p.x + self.vel.x * dt, self.p.y + self.vel.y * dt);
             self.p.x = clamp(nx, b.left, b.right);
@@ -455,7 +421,7 @@ impl Cat {
                     let d = hyp(dx, dy);
                     let st = (46. * k * dt).min(d - 26. * k);
                     if st > 0. {
-                        let b = sc.at(self.p.x, self.p.y);
+                        let b = sc.at(self.p.x, self.p.y, self.size);
                         self.p = Pt { x: clamp(self.p.x + dx * st / d, b.left, b.right), y: clamp(self.p.y + dy * st / d, b.top, b.bottom) }
                     }
                     ((self.amb_t / 0.44 * 4.) as usize).min(3)
@@ -475,7 +441,7 @@ impl Cat {
                     if rem < *d {
                         let g = clamp((self.amb_t - 0.075) / 0.335, 0., 1.);
                         let (a, t) = (self.po_from, self.po_to);
-                        let b = sc.at(a.x, a.y);
+                        let b = sc.at(a.x, a.y, self.size);
                         self.p = Pt {
                             x: clamp(a.x + (t.x - a.x) * g, b.left, b.right),
                             y: clamp(a.y + (t.y - a.y) * g - 22. * k * 4. * g * (1. - g), b.top, b.bottom),
@@ -726,7 +692,7 @@ impl Cat {
             if c != self.drag {
                 self.follow_held(c, 0.016)
             }
-            let b = sc.at(self.p.x, self.p.y);
+            let b = sc.at(self.p.x, self.p.y, self.size);
             self.vel = Pt { x: clamp(self.vel.x, -840. * k, 840. * k), y: clamp(self.vel.y, -490. * k, 340. * k) };
             self.floor = clamp(self.p.y + 105. * k, b.top, b.bottom);
             self.throw_t = 0.;
@@ -767,177 +733,5 @@ impl Cat {
         self.reaction_t = 0.;
         self.state = Reaction;
         self.show(SWIPE + self.reaction, 0);
-    }
-
-    // ---- calico only ----
-    fn seat(&mut self, c: Pt, other: Option<(Pt, f64)>, sc: &Screens) -> Pt {
-        let p = self.p;
-        let t = self.calico.as_mut().unwrap();
-        let b = sc.at(c.x, c.y);
-        let own = (p.y - c.y).atan2(p.x - c.x);
-        let rest = other.map(|(o, stop)| {
-            let d = dist(o, c);
-            let q = if d > 0. { around(c, d.min(stop), (o.y - c.y).atan2(o.x - c.x)) } else { c };
-            Pt { x: clamp(q.x, b.left, b.right), y: clamp(q.y, b.top, b.bottom) }
-        });
-        if let Some(r) = rest {
-            let df = wrap(own - (r.y - c.y).atan2(r.x - c.x));
-            if df.abs() > 0.15 {
-                t.side = df.signum()
-            }
-        }
-        let (mut best, mut best_gap) = (c, -1.);
-        for i in 0..=12 {
-            for s in [t.side, -t.side].into_iter().take(if i == 0 { 1 } else { 2 }) {
-                let q = around(c, t.ring, own + s * i as f64 * (PI / 12.));
-                let fits = inside(q, &b);
-                let q = Pt { x: clamp(q.x, b.left, b.right), y: clamp(q.y, b.top, b.bottom) };
-                let gap = rest.map_or(f64::INFINITY, |r| dist(q, r));
-                if fits && gap >= t.buffer {
-                    return q;
-                }
-                if gap > best_gap {
-                    best = q;
-                    best_gap = gap
-                }
-            }
-        }
-        best
-    }
-
-    fn maybe_lap(&mut self, c: Pt, other: Option<(Pt, f64)>, sc: &Screens) {
-        let (state, rest, p) = (self.state, self.rest, self.p);
-        let t = self.calico.as_mut().unwrap();
-        if state != Groom {
-            t.lap_decided = false;
-            return;
-        }
-        if t.lap_decided || rest < 2.5 {
-            return;
-        }
-        t.lap_decided = true;
-        let r = t.ring.max(other.map_or(0., |o| dist(o.0, c)) + t.buffer * 1.05);
-        let b = sc.at(c.x, c.y);
-        let fits = c.x - r >= b.left && c.x + r <= b.right && c.y - r >= b.top && c.y + r <= b.bottom;
-        if !fits || r > t.ring * 2.5 || self.rng.roll() >= 0.4 {
-            return;
-        }
-        let dir = if self.rng.roll() < 0.5 { -1. } else { 1. };
-        t.lap = Some(Lap { cursor: c, radius: r, turned: 0., time: 0., dir, angle: (p.y - c.y).atan2(p.x - c.x) });
-    }
-
-    fn lap_target(&mut self, dt: f64, c: Pt) -> Option<Pt> {
-        let (p, st) = (self.p, self.state);
-        let t = self.calico.as_mut().unwrap();
-        let l = t.lap.as_mut()?;
-        let a = (p.y - c.y).atan2(p.x - c.x);
-        l.turned += wrap(a - l.angle) * l.dir;
-        l.angle = a;
-        l.time += dt;
-        if l.turned >= 2. * PI || l.time > 20. || dist(c, l.cursor) > 40. || !matches!(st, Run | Groom | Ambient(TURN)) {
-            t.lap = None;
-            return None;
-        }
-        Some(around(c, l.radius, a + l.dir * 0.55))
-    }
-
-    fn edge_of(&self, o: Pt, r: f64, sc: &Screens) -> Option<Pt> {
-        let own = (self.p.y - o.y).atan2(self.p.x - o.x);
-        let side = self.calico.as_ref().unwrap().side;
-        for i in 0..=36 {
-            for s in [side, -side].into_iter().take(if i == 0 { 1 } else { 2 }) {
-                let q = around(o, r, own + s * i as f64 * PI / 36.);
-                // It may be on the next screen
-                if inside(q, &sc.at(q.x, q.y)) {
-                    return Some(q);
-                }
-            }
-        }
-        None
-    }
-
-    fn keep_apart(&mut self, dt: f64, o: Pt, sc: &Screens) {
-        let (sep, buffer) = {
-            let t = self.calico.as_ref().unwrap();
-            (t.sep, t.buffer)
-        };
-        let gap = dist(self.p, o);
-        if gap >= buffer {
-            return;
-        }
-        if let Some(q) = self.edge_of(o, buffer, sc) {
-            let d = dist(self.p, q);
-            let mv = d.min(620. * self.k * dt.min(0.05) * (buffer - gap) / (buffer - sep));
-            if d > 0. {
-                self.p.x += (q.x - self.p.x) * mv / d;
-                self.p.y += (q.y - self.p.y) * mv / d
-            }
-        }
-        if dist(self.p, o) < sep {
-            if let Some(q) = self.edge_of(o, sep, sc) {
-                self.p = q
-            }
-        }
-        if matches!(self.state, Groom | Sleep | Ambient(SLEEP_EAR)) && gap < sep {
-            self.state = Run
-        }
-    }
-
-    fn check_stuck(&mut self, dt: f64, c: Pt, other: Option<Pt>) {
-        let (p, run, k) = (self.p, self.state == Run, self.k);
-        let t = self.calico.as_mut().unwrap();
-        if let Some((sc, so)) = t.settled {
-            if dist(c, sc) > 30. || other.is_none_or(|o| dist(o, so) > 30.) {
-                t.settled = None
-            }
-        }
-        match t.stuck_from {
-            Some(a) if run && dist(p, a) <= 12. * k => {}
-            _ => {
-                t.stuck_from = Some(p);
-                t.stuck = 0.;
-                return;
-            }
-        }
-        t.stuck += dt;
-        if t.stuck > 0.35 {
-            if let Some(o) = other {
-                t.settled = Some((c, o));
-                t.stuck = 0.;
-                t.lap = None
-            }
-        }
-    }
-
-    /// One step of the calico; `other` is where the ginger cat is and how far from the pointer it stops
-    pub fn step(&mut self, dt: f64, c: Pt, hovered: bool, other: Option<(Pt, f64)>, sc: &Screens) {
-        self.calico.as_mut().unwrap().real = c;
-        if self.pressing || matches!(self.state, Held | Thrown | Landed | Avoid | SulkSleep) {
-            self.calico.as_mut().unwrap().lap = None;
-            self.tick(dt, c, hovered, sc);
-            if let Some((o, _)) = other {
-                if !self.pressing && matches!(self.state, Avoid | SulkSleep) {
-                    self.keep_apart(dt, o, sc)
-                }
-            }
-            return;
-        }
-        self.maybe_lap(c, other, sc);
-        let target = match self.lap_target(dt, c) {
-            Some(t) => t,
-            None if self.calico.as_ref().unwrap().settled.is_some() => self.p,
-            None => self.seat(c, other, sc),
-        };
-        self.tick(dt, target, hovered, sc);
-        if let Some((o, _)) = other {
-            self.keep_apart(dt, o, sc)
-        }
-        self.check_stuck(dt, c, other.map(|o| o.0));
-        if matches!(self.state, Groom | Sleep) {
-            self.left = c.x < self.p.x
-        }
-    }
-    pub fn stop(&self) -> f64 {
-        self.stop
     }
 }

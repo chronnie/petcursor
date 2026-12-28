@@ -1,44 +1,61 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Both cats and the screens they live on. No dependencies and no system calls:
-//! the shells feed in time and the pointer, and draw what comes out.
+//! The pets and the screens they live on. No dependencies and no system calls: the
+//! programs feed in time and the pointer, and draw what comes out.
 pub mod cat;
+pub mod companion;
 use cat::*;
+use companion::Other;
+pub use companion::Place;
 
-/// How to show one cat right now
+pub const MAX_PETS: usize = 3;
+
+/// What the brain has to know about a pet
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pet {
+    pub size: f64,
+    pub place: Place,
+}
+
+/// How to show one pet right now
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
-pub struct CatView {
-    pub enabled: bool,
+pub struct PetView {
     pub mirrored: bool,
-    /// The pointer is on the cat's body, so its window should take clicks
+    /// The pointer is on the pet's body, so its window should take clicks
     pub interactive: bool,
     pub frame: u16,
-    /// Center of the cat
+    /// Center of the pet
     pub x: i32,
     pub y: i32,
 }
 
-#[derive(Clone, Copy, Default, Debug, PartialEq)]
+#[derive(Clone, Default, Debug, PartialEq)]
 pub struct Step {
-    /// Ginger, then calico
-    pub cats: [CatView; 2],
+    pub pets: Vec<PetView>,
     /// Nothing moves, so the next step may come later
     pub all_asleep: bool,
+}
+
+struct Slot {
+    pet: Pet,
+    /// Runs straight at the pointer
+    leader: bool,
+    cat: Cat,
 }
 
 pub struct World {
     screens: Screens,
     rest_distance: f64,
     seed: u64,
-    cats: [Option<Cat>; 2],
+    slots: Vec<Slot>,
 }
 
-/// The part of the cat's box that takes clicks
+/// The part of the pet's box that takes clicks
 const HIT_SIZE: f64 = 0.4;
 
 impl World {
     pub fn new(seed: u64) -> World {
-        let screens = Screens { list: vec![[0., 0., 1280., 720., 0., 0., 1280., 720.]], size: 96. };
-        World { screens, rest_distance: 150., seed: seed % 2147483646 + 1, cats: [None, None] }
+        let screens = Screens { list: vec![[0., 0., 1280., 720., 0., 0., 1280., 720.]] };
+        World { screens, rest_distance: 150., seed: seed % 2147483646 + 1, slots: Vec::new() }
     }
 
     /// Full area then work area of every screen, the main one first
@@ -48,66 +65,88 @@ impl World {
         }
     }
 
-    pub fn configure(&mut self, size: f64, rest_distance: f64, enabled: [bool; 2]) {
-        let changed = size != self.screens.size || rest_distance != self.rest_distance;
-        self.screens.size = size;
+    /// The pets, in order: each keeps away from those before it. One that stays the same
+    /// goes on with what it does, and one that changes stays where it is.
+    pub fn configure(&mut self, pets: &[Pet], rest_distance: f64) {
+        let moved = rest_distance != self.rest_distance;
         self.rest_distance = rest_distance;
-        for (i, slot) in self.cats.iter_mut().enumerate() {
-            if !enabled[i] {
-                *slot = None;
-            } else if changed || slot.is_none() {
-                let main = self.screens.list[0];
-                let b = self.screens.at(main[0] + 1., main[1] + 1.);
-                let rng = Rng((self.seed + i as u64 * 7919) % 2147483646 + 1);
-                let center = Pt { x: (b.left + b.right) / 2., y: (b.top + b.bottom) / 2. };
-                let corner = Pt { x: b.right, y: b.bottom };
-                *slot = Some(if i == 0 {
-                    Cat::ginger(size, rest_distance, center, rng)
-                } else {
-                    Cat::calico(size, rest_distance, corner, rng)
-                });
+        self.slots.truncate(pets.len().min(MAX_PETS));
+        for (i, &pet) in pets.iter().take(MAX_PETS).enumerate() {
+            let leader = i == 0 && pet.place == Place::Around;
+            let old = self.slots.get(i);
+            if !moved && old.is_some_and(|s| s.pet == pet && s.leader == leader) {
+                continue;
+            }
+            let main = self.screens.list[0];
+            let b = self.screens.at(main[0] + 1., main[1] + 1., pet.size);
+            let start = match i {
+                0 => Pt { x: (b.left + b.right) / 2., y: (b.top + b.bottom) / 2. },
+                1 => Pt { x: b.right, y: b.bottom },
+                _ => Pt { x: b.left, y: b.bottom },
+            };
+            let p = old.map_or(start, |s| s.cat.p);
+            let rng = Rng((self.seed + i as u64 * 7919) % 2147483646 + 1);
+            let cat = match leader {
+                true => Cat::new(pet.size, rest_distance, p, rng),
+                false => Cat::companion(pet.size, rest_distance, pet.place, p, rng),
+            };
+            let slot = Slot { pet, leader, cat };
+            match self.slots.get_mut(i) {
+                Some(s) => *s = slot,
+                None => self.slots.push(slot),
             }
         }
     }
 
-    /// The left button went down on a cat; its release is seen by `step`
-    pub fn press(&mut self, cat: usize, x: f64, y: f64) {
-        if let Some(c) = self.cats.get_mut(cat).and_then(|c| c.as_mut()) {
-            c.press(Pt { x, y });
+    /// The left button went down on a pet; its release is seen by `step`
+    pub fn press(&mut self, pet: usize, x: f64, y: f64) {
+        if let Some(s) = self.slots.get_mut(pet) {
+            s.cat.press(Pt { x, y });
         }
     }
 
     pub fn step(&mut self, dt: f64, x: f64, y: f64, button_down: bool) -> Step {
         let pointer = Pt { x, y };
-        let half = self.screens.size * HIT_SIZE / 2.;
-        let mut out = Step { all_asleep: true, ..Default::default() };
-        for i in 0..2 {
-            let ginger = if i == 1 { self.cats[0].as_ref().map(|c| (c.p, c.stop())) } else { None };
-            let Some(c) = self.cats[i].as_mut() else { continue };
+        let mut out = Step { pets: Vec::with_capacity(self.slots.len()), all_asleep: true };
+        let mut others: Vec<Other> = Vec::with_capacity(self.slots.len());
+        for slot in &mut self.slots {
+            let c = &mut slot.cat;
+            let half = slot.pet.size * HIT_SIZE / 2.;
             let over = |c: &Cat| (x - c.p.x).abs() < half && (y - c.p.y).abs() < half;
             if c.pressing && !button_down {
                 c.release(pointer, &self.screens);
             }
             let hovered = c.state == State::SulkSleep && over(c);
-            if i == 0 {
+            if slot.leader {
                 c.tick(dt, pointer, hovered, &self.screens);
             } else {
-                c.step(dt, pointer, hovered, ginger, &self.screens);
+                c.step(dt, pointer, hovered, &others, &self.screens);
             }
+            others.push(c.as_other());
             if c.state != State::Sleep || c.pressing {
                 out.all_asleep = false;
             }
             let first: usize = SPRITES[..c.sprite].iter().map(|s| s.1).sum();
-            out.cats[i] = CatView {
-                enabled: true,
+            out.pets.push(PetView {
                 mirrored: c.mirrored(),
                 interactive: over(c) || c.pressing,
                 frame: (first + c.frame) as u16,
                 x: (c.p.x + 0.5).floor() as i32,
                 y: (c.p.y + 0.5).floor() as i32,
-            };
+            });
         }
         out
+    }
+
+    /// How far the two closest pets are from overlapping, in pixels
+    pub fn smallest_gap(&self) -> f64 {
+        let mut gap = f64::INFINITY;
+        for (i, a) in self.slots.iter().enumerate() {
+            for b in &self.slots[..i] {
+                gap = gap.min(dist(a.cat.p, b.cat.p) - (a.pet.size + b.pet.size) / 2.);
+            }
+        }
+        gap
     }
 }
 

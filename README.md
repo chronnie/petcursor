@@ -1,20 +1,32 @@
 # PetCursor 🐱
 
-Two cats that live on your desktop and chase your mouse pointer. One is ginger, the other is a calico with folded ears.
+Cats and dogs that live on your desktop and chase your mouse pointer. Up to three of them, looking the way you like.
 
 [Tiếng Việt](README.vi.md)
 
-![The cats running after the pointer](docs/demo.gif)
+![Two cats running after the pointer](docs/demo.gif)
 
 ## What they do
 
 - **Chase** the pointer in twelve directions, sit down next to it, groom, and fall asleep when nothing happens.
-- **Play.** Click a cat and it swipes a paw, tumbles, rolls over or jumps. Hold the left button to pick it up, then throw it.
-- **Sulk.** Shake the pointer next to a cat, or throw it, and it runs off and avoids you. Click the sad cat to make up.
-- **Keep their distance.** The calico never sits on top of the ginger cat, and now and then runs a lap around the pointer.
-- **Stay out of the way.** Clicks go through to the window below, except on the cat's body.
+- **Play.** Click a pet and it swipes a paw, tumbles, rolls over or jumps. Hold the left button to pick it up, then throw it.
+- **Sulk.** Shake the pointer next to a pet, or throw it, and it runs off and avoids you. Click the sad pet to make up.
+- **Keep their distance.** They never sit on top of each other, and now and then one runs a lap around the pointer.
+- **Stay out of the way.** Clicks go through to the window below, except on the pet's body.
 
-![Poses of both cats](docs/cats.png)
+## Make them yours
+
+![Twelve ready-made cats and dogs](docs/pets.png)
+
+Open **Settings…** from the cat icon in the notification area on Windows, or from 🐱 in the menu bar on macOS. For each pet you can set:
+
+- **the look:** one of the twelve above, or your own mix of animal, coat, three colors, ears and how round the face is,
+- **the size,** and a **name,**
+- **the place:** anywhere around the pointer, always on one side of it, or at home in a corner of the screen, from where it only comes out when the pointer is near.
+
+You see every change at once, on the preview and on the screen.
+
+![The settings window on macOS](docs/settings.png)
 
 ## Install
 
@@ -35,7 +47,7 @@ Every release comes with `SHA256SUMS.txt` to check your download against.
 
 ### GNOME
 
-On Wayland a normal program cannot see the pointer outside its own windows, so here the calico cat is a GNOME Shell extension. The ginger cat comes from the extension it is based on.
+The GNOME version has two cats and no settings window of its own yet. On Wayland a normal program cannot see the pointer outside its own windows, so here the calico cat is a GNOME Shell extension. The ginger cat comes from the extension it is based on.
 
 1. Install [Eye and Mouse Extended](https://extensions.gnome.org/extension/3139/eye-extended/).
 2. Get this repository and run the installer:
@@ -52,24 +64,21 @@ Only GNOME 49 (for example Ubuntu 25.10) has been tested.
 
 ## Settings
 
-Click the cat icon in the notification area on Windows, or 🐱 in the menu bar on macOS:
+The same icon also has a menu to show or hide each pet, to start PetCursor at login, and to quit.
 
-- show or hide each cat,
-- choose a size: small, medium or large,
-- start at login,
-- quit.
+The settings are in a text file, `settings.txt`, in `%APPDATA%\PetCursor` on Windows and in `~/Library/Application Support/PetCursor` on macOS.
 
 On GNOME, use the **Cat** switch and settings of Eye and Mouse Extended. They apply to both cats.
 
 ## Uninstall
 
-- **Windows:** turn off *Start at login*, quit, and delete `PetCursor.exe`. The settings are in the registry under `HKEY_CURRENT_USER\Software\PetCursor`.
-- **macOS:** turn off *Start at login*, quit, and delete the app. To remove its settings, run `defaults delete io.github.chronnie.petcursor`.
+- **Windows:** turn off *Start at login*, quit, and delete `PetCursor.exe` and the folder `%APPDATA%\PetCursor`.
+- **macOS:** turn off *Start at login*, quit, and delete the app and the folder `~/Library/Application Support/PetCursor`.
 - **GNOME:** run `gnome-extensions uninstall calico-cat@petcursor`.
 
 ## Privacy
 
-PetCursor makes no network connections and collects nothing. It reads the position of the pointer and the state of the left mouse button, because the cats need them, and stores nothing but its settings.
+PetCursor makes no network connections and collects nothing. It reads the position of the pointer and the state of the left mouse button, because the pets need them, and stores nothing but its settings.
 
 ## How heavy is it?
 
@@ -92,10 +101,10 @@ packaging/macos/build.sh           # PetCursor.app for Intel and Apple silicon
 packaging/windows/build.sh         # PetCursor.exe from macOS or Linux
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains the code, the tests and how the calico was drawn.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the code, the tests and how the pets are drawn.
 
 ## Credits and license
 
-The ginger cat, its drawings and its behavior are the work of alexeylovchikov, from [Eye and Mouse Extended](https://github.com/alexeylovchikov/eye-extended-shell-extension) (GPL-3.0). The calico is a recolored and reshaped version of it. The idea goes back to *Neko* and *oneko*, the desktop cats of around 1990.
+The ginger cat, its drawings and its behavior are the work of alexeylovchikov, from [Eye and Mouse Extended](https://github.com/alexeylovchikov/eye-extended-shell-extension) (GPL-3.0). All the other pets, dogs too, are recolored and reshaped versions of it, drawn by PetCursor itself. The idea goes back to *Neko* and *oneko*, the desktop cats of around 1990.
 
 PetCursor is free software under the [GNU General Public License](LICENSE), version 3 or later.
