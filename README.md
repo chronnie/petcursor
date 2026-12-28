@@ -4,7 +4,7 @@ Cats and dogs that live on your desktop and chase your mouse pointer. Up to thre
 
 [Tiếng Việt](README.vi.md)
 
-![Two cats running after the pointer](docs/demo.gif)
+![Three pets running after the pointer](docs/demo.gif)
 
 ## What they do
 
@@ -18,7 +18,7 @@ Cats and dogs that live on your desktop and chase your mouse pointer. Up to thre
 
 ![Twelve ready-made cats and dogs](docs/pets.png)
 
-Open **Settings…** from the cat icon in the notification area on Windows, or from 🐱 in the menu bar on macOS. For each pet you can set:
+Open **Settings…** from the cat icon in the notification area on Windows, or from 🐱 in the menu bar on macOS and in the top bar on GNOME. For each pet you can set:
 
 - **the look:** one of the twelve above, or your own mix of animal, coat, three colors, ears and how round the face is,
 - **the size,** and a **name,**
@@ -28,9 +28,11 @@ You see every change at once, on the preview and on the screen.
 
 ![The settings window on Windows](docs/settings-windows.png)
 
-<details><summary>On macOS</summary>
+<details><summary>On macOS and GNOME</summary>
 
 ![The settings window on macOS](docs/settings-macos.png)
+
+![The settings window on GNOME](docs/settings-gnome.png)
 
 </details>
 
@@ -42,7 +44,7 @@ Downloads are on the [releases page](https://github.com/chronnie/petcursor/relea
 |---|---|
 | **Windows** 10/11, 64-bit | Download `PetCursor.exe` and open it. There is nothing to install. |
 | **macOS** 12 or later, Intel and Apple silicon | Unzip `PetCursor-macos.zip`, move `PetCursor.app` to Applications and open it. |
-| **Linux** with GNOME 49 | See [below](#gnome). |
+| **Linux** with GNOME 46 to 50, such as Ubuntu 24.04 to 26.04 | See [below](#gnome). |
 
 The programs are not signed, so the system warns you the first time:
 
@@ -53,34 +55,37 @@ Every release comes with `SHA256SUMS.txt` to check your download against.
 
 ### GNOME
 
-The GNOME version has two cats and no settings window of its own yet. On Wayland a normal program cannot see the pointer outside its own windows, so here the calico cat is a GNOME Shell extension. The ginger cat comes from the extension it is based on.
+On Wayland a normal program cannot see the pointer outside its own windows, so here PetCursor is a GNOME Shell extension. Download `petcursor-gnome.zip` and run
 
-1. Install [Eye and Mouse Extended](https://extensions.gnome.org/extension/3139/eye-extended/).
-2. Get this repository and run the installer:
+```bash
+gnome-extensions install petcursor-gnome.zip
+```
 
-   ```bash
-   git clone https://github.com/chronnie/petcursor.git
-   cd petcursor
-   ./gnome/install.sh   # add --upright-ears for a calico without folded ears
-   ```
+Log out and back in, and turn it on:
 
-3. Log out and back in.
+```bash
+gnome-extensions enable petcursor@chronnie
+```
 
-Only GNOME 49 (for example Ubuntu 25.10) has been tested.
+To build it yourself, see [below](#build-it-yourself). Other desktops, such as KDE Plasma, are not supported.
 
 ## Settings
 
-The same icon also has a menu to show or hide each pet, to start PetCursor at login, and to quit.
+The same icon also has a menu to show or hide each pet. On Windows and macOS you can start PetCursor at login there; on GNOME that is always so.
 
-The settings are in a text file, `settings.txt`, in `%APPDATA%\PetCursor` on Windows and in `~/Library/Application Support/PetCursor` on macOS.
+The settings are in a text file, `settings.txt`. You can copy it to another computer, also to one with another system.
 
-On GNOME, use the **Cat** switch and settings of Eye and Mouse Extended. They apply to both cats.
+| System | Folder |
+|---|---|
+| Windows | `%APPDATA%\PetCursor` |
+| macOS | `~/Library/Application Support/PetCursor` |
+| GNOME | `~/.config/petcursor` |
 
 ## Uninstall
 
 - **Windows:** turn off *Start at login*, quit, and delete `PetCursor.exe` and the folder `%APPDATA%\PetCursor`.
 - **macOS:** turn off *Start at login*, quit, and delete the app and the folder `~/Library/Application Support/PetCursor`.
-- **GNOME:** run `gnome-extensions uninstall calico-cat@petcursor`.
+- **GNOME:** run `gnome-extensions uninstall petcursor@chronnie`, and delete the folder `~/.config/petcursor`.
 
 ## Privacy
 
@@ -105,6 +110,7 @@ You need [Rust](https://rustup.rs).
 cargo run --release -p petcursor   # on Windows or macOS
 packaging/macos/build.sh           # PetCursor.app for Intel and Apple silicon
 packaging/windows/build.sh         # PetCursor.exe from macOS or Linux
+gnome/install.sh                   # the GNOME extension; needs the target wasm32-unknown-unknown
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the code, the tests and how the pets are drawn.

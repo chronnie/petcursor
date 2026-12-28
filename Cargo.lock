@@ -142,6 +142,7 @@ dependencies = [
  "objc2-service-management",
  "petcursor-art",
  "petcursor-brain",
+ "petcursor-pets",
  "windows-sys",
 ]
 
@@ -152,6 +153,23 @@ version = "1.0.0"
 [[package]]
 name = "petcursor-brain"
 version = "1.0.0"
+
+[[package]]
+name = "petcursor-pets"
+version = "1.0.0"
+dependencies = [
+ "petcursor-art",
+ "petcursor-brain",
+]
+
+[[package]]
+name = "petcursor-wasm"
+version = "1.0.0"
+dependencies = [
+ "petcursor-art",
+ "petcursor-brain",
+ "petcursor-pets",
+]
 
 [[package]]
 name = "windows-link"

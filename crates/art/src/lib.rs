@@ -122,6 +122,7 @@ pub fn drawn_as(sprite: &str) -> (&str, bool) {
 
 struct Pose<'a> {
     sprite: &'a str,
+    index: usize,
     marks: Marks,
     /// The crouching cat was drawn smaller
     scale: f32,
@@ -145,10 +146,14 @@ pub fn draw(sprite: &str, index: usize, source: &[u8], look: &Look) -> Vec<u8> {
     };
     let ahead = marks.nose.map_or(0., |n| n.0 - marks.head.0) / scale;
     let facing = if sprite == "turn" && index >= 5 { -1. } else { 1. };
-    let pose = Pose { sprite, scale, facing, side: smooth(ahead.abs(), 11., 22.), marks };
+    let pose = Pose { sprite, index, scale, facing, side: smooth(ahead.abs(), 11., 22.), marks };
 
     let original = Canvas::new(source);
     let mut c = original.clone();
+    let hand = matches!(sprite, "pet" | "happy-pet").then(|| find_hand(&original, &pose));
+    if let Some(hand) = &hand {
+        fill_in(&mut c, hand, |i| !hand.0[i]);
+    }
     recolor(&mut c, &pose, look);
     match look.ears {
         Ears::Upright => {}
@@ -164,8 +169,9 @@ pub fn draw(sprite: &str, index: usize, source: &[u8], look: &Look) -> Vec<u8> {
     if look.ears == Ears::Floppy {
         hang_ears(&mut c, &pose, look, &face);
     }
-    if matches!(sprite, "pet" | "happy-pet") {
-        keep_hand(&mut c, &original, &pose);
+    // The hand that pets is always in front, and never changes
+    if let Some(hand) = hand {
+        (0..N * N).filter(|&i| hand.0[i] && original.px[i][3] > 0.).for_each(|i| c.px[i] = original.px[i]);
     }
     c.bytes()
 }
@@ -188,9 +194,16 @@ fn recolor(c: &mut Canvas, pose: &Pose, look: &Look) {
         d.len() < 36. * s && d.1 > -24. * s && m.nose.is_some_and(|n| (p - n).1 < 3. * s && (p - n).len() < 40. * s)
     };
     let dark = Mask::new(|i| value(&c.px[i]) < 0.26 && c.px[i][3] > 200. && near_eyes(place(i)));
-    let pupils = dark.shrink(1).grow(1).shrink(1).grow(5);
+    let pupils = dark.shrink(1).grow(1).shrink(1);
+    let (cores, pupils) = (pupils.grow(2), pupils.grow(5));
     let amber = |p: &[f32; 4]| p[1] > p[0] * 0.60 && p[2] < 112. && p[0] > 125.;
-    let iris = Mask::new(|i| pupils.0[i] && near_eyes(place(i)) && amber(&c.px[i])).soft();
+    let amber = Mask::new(|i| pupils.0[i] && near_eyes(place(i)) && amber(&c.px[i]));
+    let mut iris = Mask(vec![false; N * N]);
+    // Where fur and muzzle meet there are such colors too, but not next to a pupil
+    for part in amber.parts().iter().filter(|p| p.len() >= 6 && p.iter().any(|&i| cores.0[i])) {
+        part.iter().for_each(|&i| iris.0[i] = true);
+    }
+    let iris = iris.soft();
     // The white of the eyes would only stand out as wrong on a dark face
     let dark_face = look.light.iter().map(|v| *v as f32).sum::<f32>() < 480.;
     let white = Mask::new(|i| dark_face && pupils.0[i] && near_eyes(place(i)) && c.px[i][1] > 224.).soft();
@@ -274,22 +287,24 @@ fn ears(m: &Marks) -> Vec<Ear> {
 }
 
 /// Something other than the sky is behind the ears
-fn is_covered(sprite: &str, index_hint: &Canvas, ears: &[Ear]) -> bool {
-    // Look just outside of every tip
-    matches!(sprite, "down" | "south-southeast" | "sleep" | "sleep-ear")
-        || (matches!(sprite, "jump" | "stretch")
-            && ears.iter().any(|e| {
-                [-1., 1.].iter().any(|s| {
-                    let p = (e.tip + e.across * (e.height * 0.55 * s) + e.up * 2.) * UNIT;
-                    let i = (p.1.clamp(0., N as f32 - 1.) as usize) * N + p.0.clamp(0., N as f32 - 1.) as usize;
-                    index_hint.px[i][3] > 128.
-                })
-            }))
+fn is_covered(pose: &Pose, original: &Canvas, ears: &[Ear]) -> bool {
+    let solid = |p: V| {
+        let at = |v: f32| (v * UNIT).clamp(0., N as f32 - 1.) as usize;
+        original.px[at(p.1) * N + at(p.0)][3] > 128.
+    };
+    match pose.sprite {
+        "down" | "south-southeast" | "sleep" | "sleep-ear" => true,
+        // The tail, next to a tip
+        "jump" => ears.iter().any(|e| [-1., 1.].iter().any(|s| solid(e.tip + e.across * (e.height * 0.55 * s) + e.up * 2.))),
+        // Still curled up
+        "stretch" => pose.index <= 3,
+        _ => false,
+    }
 }
 
 /// Removes the ears above `cut`, a part of their height. Returns what was erased.
 fn erase_ears(c: &mut Canvas, original: &Canvas, pose: &Pose, ears: &[Ear], cut: f32) -> Mask {
-    let covered = is_covered(pose.sprite, original, ears);
+    let covered = is_covered(pose, original, ears);
     let m = if covered { 6.5 } else { 7. };
     let mut gone = Mask(vec![false; N * N]);
     let mut above = gone.clone();
@@ -317,32 +332,14 @@ fn erase_ears(c: &mut Canvas, original: &Canvas, pose: &Pose, ears: &[Ear], cut:
     let head = |p: V| (p - pose.marks.head).len() < 36. * pose.scale;
     let near = gone.grow(3);
     let ink = Mask::new(|i| near.0[i] && original.px[i][3] > 40. && original.px[i][..3].iter().all(|v| *v < 95.)).grow(1);
-    let mut from: Vec<Option<usize>> = (0..N * N)
-        .map(|i| {
-            let a = original.px[i][3];
-            (!gone.0[i] && !above.0[i] && !ink.0[i] && !head(place(i)) && (a <= 5. || a >= 250.)).then_some(i)
-        })
-        .collect();
-    let mut queue: std::collections::VecDeque<usize> = (0..N * N).filter(|&i| from[i].is_some()).collect();
-    while let Some(i) = queue.pop_front() {
-        let (x, y) = (i % N, i / N);
-        for j in
-            [(x > 0).then(|| i - 1), (x < N - 1).then(|| i + 1), (y > 0).then(|| i - N), (y < N - 1).then(|| i + N)].into_iter().flatten()
-        {
-            if from[j].is_none() {
-                from[j] = from[i];
-                queue.push_back(j);
-            }
-        }
-    }
-    let old = c.px.clone();
-    for i in (0..N * N).filter(|&i| gone.0[i]) {
-        c.px[i] = from[i].map_or([0.; 4], |j| old[j]);
-    }
+    fill_in(c, &gone, |i| {
+        let a = original.px[i][3];
+        !above.0[i] && !ink.0[i] && !head(place(i)) && (a <= 5. || a >= 250.)
+    });
     if matches!(pose.sprite, "down" | "south-southeast" | "jump") {
         redraw_tail(c, pose, &gone);
     } else {
-        redraw_back(c, &gone);
+        redraw_back(c, &gone, ears);
     }
     gone
 }
@@ -371,24 +368,36 @@ fn redraw_tail(c: &mut Canvas, pose: &Pose, gone: &Mask) {
             c.px[i] = opaque(INK);
         } else if pose.sprite == "down" || p.0 > pose.marks.head.0 - 12. {
             c.px[i] = CLEAR;
+        } else if c.px[i][3] > 0. && c.px[i][..3].iter().all(|v| *v < 95.) {
+            // The outline of the head spread here
+            c.px[i] = fur;
         }
     }
 }
 
-/// The back behind the head of a curled up pet: it goes on down to the ear
-fn redraw_back(c: &mut Canvas, gone: &Mask) {
+/// The back behind the head of a curled up pet: it goes on down to the head
+fn redraw_back(c: &mut Canvas, gone: &Mask, ears: &[Ear]) {
     let Some(x0) = (0..N).find(|&x| (0..N).any(|y| gone.0[y * N + x])) else { return };
     let x0 = x0.saturating_sub(2);
     let Some(y0) = (0..N).find(|&y| c.px[y * N + x0][3] > 128.) else { return };
-    let line = |x: usize| y0 as f32 + (x as f32 - x0 as f32).max(0.).powf(1.35) * 0.22;
-    let top = (y0 + 4..N).find(|&y| c.px[y * N + x0][..3].iter().any(|v| *v > 90.)).map(|y| c.px[y * N + x0]);
+    let end = ears[0].right * UNIT;
+    let (start, end) = (V(x0 as f32, y0 as f32), V(end.0.max(x0 as f32 + 4.), end.1.max(y0 as f32 + 4.)));
+    // It starts as steep as the back is there
+    let top = |x: usize| (0..N).find(|&y| c.px[y * N + x][3] > 128.).unwrap_or(y0) as f32;
+    let (width, height) = (end.0 - start.0, end.1 - start.1);
+    let slope = ((start.1 - top(x0.saturating_sub(8))) / 8.).clamp(0., height / width);
+    let line = |x: usize| {
+        let d = (x as f32 - start.0).max(0.);
+        start.1 + slope * d + (height - slope * width) * (d / width).powi(2)
+    };
+    let fur = (y0 + 4..N).map(|y| c.px[y * N + x0]).find(|p| p[..3].iter().any(|v| *v > 90.));
     for i in (0..N * N).filter(|&i| gone.0[i]) {
         let below = (i / N) as f32 - line(i % N);
-        if below < 0. || i % N > x0 + 40 {
+        if below < 0. || i % N > end.0 as usize {
             c.px[i] = CLEAR;
         } else if below < 2.2 {
             c.px[i] = opaque(INK);
-        } else if let Some(fur) = top.filter(|_| c.px[i][3] < 250.) {
+        } else if let Some(fur) = fur.filter(|_| c.px[i][3] < 250. || c.px[i][..3].iter().all(|v| *v < 80.)) {
             c.px[i] = fur;
         }
     }
@@ -479,7 +488,7 @@ fn fold_ears(c: &mut Canvas, original: &Canvas, pose: &Pose, look: &Look) {
         points.push(points[0]);
         c.line(&points, line, INK);
     }
-    tidy(c, &gone, is_covered(pose.sprite, original, &list));
+    tidy(c, &gone, is_covered(pose, original, &list));
 }
 
 /// Takes the upright ears off and closes the skull, for ears that hang
@@ -494,6 +503,28 @@ fn cut_ears(c: &mut Canvas, original: &Canvas, pose: &Pose, look: &Look) {
         close_skull(c, pose, look, &ears);
         return tidy(c, &gone, false);
     }
+    if pose.side > 0.5 {
+        // One line over the head, from ear to ear
+        let (a, b) = (&ears[0], &ears[1]);
+        let top: Vec<V> = curve(a.left, a.left + (a.tip - a.left) * 0.42, b.right + (b.tip - b.right) * 0.42, b.right).collect();
+        for (i, pixel) in c.px.iter_mut().enumerate() {
+            let p = place(i);
+            let x = (p.0 - a.left.0) / (b.right.0 - a.left.0).max(1.);
+            let at = top[(x.clamp(0., 1.) * 14.) as usize];
+            // What is left of the ears above it
+            if (0. ..=1.).contains(&x) && p.1 < at.1 - 2. && p.1 > at.1 - 50. && (gone.grow_one(i) || p.1 < a.left.1.min(b.right.1) - 1.) {
+                *pixel = CLEAR;
+            }
+        }
+        let mut points = top.clone();
+        points.extend([b.right - b.up * 7., b.left - b.up * 7., a.right - a.up * 9., a.left - a.up * 5.]);
+        let (main, second) = (color(look.main), color(look.second));
+        // Patches: the same halves as the rest of the head
+        let front = |p: V| if look.pattern == Pattern::Patches { smooth(pose.facing * (p.0 - pose.marks.head.0), -3., 3.) } else { 1. };
+        c.fill_with(&points, |p| mix(second, main, front(p)));
+        c.line(&top, 2.4, INK);
+        return tidy(c, &gone, is_covered(pose, original, &ears));
+    }
     for (n, e) in ears.iter().enumerate() {
         let front = (n == 1) == (pose.facing > 0.);
         let fur = if look.pattern == Pattern::Patches && !front { color(look.second) } else { color(look.main) };
@@ -503,7 +534,7 @@ fn cut_ears(c: &mut Canvas, original: &Canvas, pose: &Pose, look: &Look) {
         c.fill(&points, fur);
         c.line(&top, 2.4, INK);
     }
-    tidy(c, &gone, is_covered(pose.sprite, original, &ears));
+    tidy(c, &gone, is_covered(pose, original, &ears));
 }
 
 /// The ears hang from where the upright ones stood
@@ -615,8 +646,7 @@ fn muzzle(c: Canvas, pose: &Pose, face: &Face) -> Canvas {
     c
 }
 
-/// The hand that pets is always in front, and never changes
-fn keep_hand(c: &mut Canvas, original: &Canvas, pose: &Pose) {
+fn find_hand(original: &Canvas, pose: &Pose) -> Mask {
     let head = pose.marks.head;
     let reach = if pose.sprite == "happy-pet" { 2. } else { 20. };
     let skin = Mask::new(|i| {
@@ -624,12 +654,29 @@ fn keep_hand(c: &mut Canvas, original: &Canvas, pose: &Pose) {
         r > 215. && g > 130. && g < 205. && b > 75. && b < 165. && a > 200. && p.1 < head.1 - reach && p.0 > head.0 - 14.
     });
     let mut hand = Mask(vec![false; N * N]);
-    for part in skin.parts().iter().filter(|p| p.len() > 60) {
+    for part in skin.parts().iter().filter(|p| p.len() > 20) {
         part.iter().for_each(|&i| hand.0[i] = true);
     }
-    let hand = hand.grow(2).shrink(2).grow(2);
-    for i in (0..N * N).filter(|&i| hand.0[i] && original.px[i][3] > 0.) {
-        c.px[i] = original.px[i];
+    hand.grow(2).shrink(2).grow(2)
+}
+
+/// Gives pixels the color of the nearest one that is a good source
+fn fill_in(c: &mut Canvas, hole: &Mask, good: impl Fn(usize) -> bool) {
+    let mut from: Vec<Option<usize>> = (0..N * N).map(|i| (!hole.0[i] && good(i)).then_some(i)).collect();
+    let mut queue: std::collections::VecDeque<usize> = (0..N * N).filter(|&i| from[i].is_some()).collect();
+    while let Some(i) = queue.pop_front() {
+        let (x, y) = (i % N, i / N);
+        let next = [(x > 0).then(|| i - 1), (x < N - 1).then(|| i + 1), (y > 0).then(|| i - N), (y < N - 1).then(|| i + N)];
+        for j in next.into_iter().flatten() {
+            if from[j].is_none() {
+                from[j] = from[i];
+                queue.push_back(j);
+            }
+        }
+    }
+    let old = c.px.clone();
+    for i in (0..N * N).filter(|&i| hole.0[i]) {
+        c.px[i] = from[i].map_or(CLEAR, |j| old[j]);
     }
 }
 

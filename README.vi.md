@@ -18,7 +18,7 @@ Mèo và chó sống trên màn hình và chạy theo chuột. Nuôi được t�
 
 ![Mười hai kiểu mèo và chó có sẵn](docs/pets.png)
 
-Mở **Settings…** từ biểu tượng mèo ở khay hệ thống (Windows) hoặc 🐱 trên thanh menu (macOS). Mỗi con chỉnh được:
+Mở **Settings…** từ biểu tượng mèo ở khay hệ thống (Windows) hoặc 🐱 trên thanh menu (macOS, GNOME). Mỗi con chỉnh được:
 
 - **Ngoại hình:** chọn một trong mười hai kiểu trên, hoặc tự phối loài, kiểu lông, ba màu, kiểu tai và độ tròn của mặt.
 - **Cỡ** và **tên**.
@@ -34,21 +34,25 @@ Tải ở [trang phát hành](https://github.com/chronnie/petcursor/releases).
 
 - **Windows 10/11 (64-bit):** tải `PetCursor.exe` rồi mở, không cần cài. Nếu SmartScreen cảnh báo, chọn *More info → Run anyway*.
 - **macOS 12 trở lên:** giải nén `PetCursor-macos.zip`, kéo `PetCursor.app` vào Applications rồi mở. Nếu bị chặn, vào *System Settings → Privacy & Security → Open Anyway*.
-- **Linux với GNOME 49 (ví dụ Ubuntu 25.10):** cài [Eye and Mouse Extended](https://extensions.gnome.org/extension/3139/eye-extended/) để có mèo cam, sau đó:
+- **Linux với GNOME 46 đến 50 (Ubuntu 24.04 đến 26.04):** tải `petcursor-gnome.zip` rồi chạy
 
   ```bash
-  git clone https://github.com/chronnie/petcursor.git
-  cd petcursor
-  ./gnome/install.sh   # thêm --upright-ears nếu thích tai dựng
+  gnome-extensions install petcursor-gnome.zip
   ```
 
-  rồi đăng xuất và đăng nhập lại.
+  Đăng xuất, đăng nhập lại rồi bật lên:
+
+  ```bash
+  gnome-extensions enable petcursor@chronnie
+  ```
 
 Có cảnh báo là vì chương trình chưa được ký số. Mỗi bản phát hành có kèm `SHA256SUMS.txt` để đối chiếu file tải về.
 
 ## Tuỳ chỉnh
 
-Menu ở biểu tượng mèo còn để ẩn hiện từng con, cho mở cùng máy và thoát. Bản GNOME hiện có hai con mèo và chưa có màn hình cài đặt riêng, dùng công tắc **Cat** của Eye and Mouse Extended, áp dụng cho cả hai con.
+Menu ở biểu tượng mèo còn để ẩn hiện từng con. Trên Windows và macOS có thêm mục cho mở cùng máy; trên GNOME thì luôn mở cùng máy.
+
+Cài đặt nằm trong file `settings.txt`, chép sang máy khác dùng được, kể cả khác hệ điều hành: `%APPDATA%\PetCursor` (Windows), `~/Library/Application Support/PetCursor` (macOS), `~/.config/petcursor` (GNOME).
 
 ## Riêng tư
 

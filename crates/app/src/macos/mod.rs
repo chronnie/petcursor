@@ -3,7 +3,7 @@
 //! pet's body.
 mod window;
 
-use crate::{artist::*, settings::*, WINDOW_SCALE};
+use crate::WINDOW_SCALE;
 use objc2::{
     define_class, msg_send,
     rc::Retained,
@@ -17,6 +17,7 @@ use objc2_foundation::*;
 use objc2_quartz_core::*;
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use petcursor_brain::{anchor_and_scale, frame_name, PetView, World, MAX_PETS};
+use petcursor_pets::{artist::*, settings::*};
 use std::{cell::RefCell, time::Instant};
 use window::SettingsWindow;
 
@@ -518,7 +519,7 @@ fn rehearse() {
         assert_eq!(pets().len(), before - 1, "remove a pet");
         window(|w| w.add_button()).performClick(None);
         assert_eq!(pets().len(), before, "add a pet");
-        for (field, value) in [(Field::Preset, 8), (Field::Place, 1), (Field::Size, 140)] {
+        for (field, value) in [(Field::Preset, 9), (Field::Place, 1), (Field::Size, 140)] {
             let control = with_app(|a| a.settings_window.as_ref().unwrap().control(field, value)).unwrap();
             control.sendAction_to(control.action(), control.target().as_deref());
         }

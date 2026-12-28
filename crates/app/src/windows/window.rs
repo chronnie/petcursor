@@ -237,7 +237,7 @@ impl SettingsWindow {
                     self.send(id, BM_SETCHECK, on as usize, 0);
                 }
                 Some(Value::Choice(i)) => {
-                    self.send(id, CB_SETCURSEL, i.unwrap_or(usize::MAX), 0);
+                    self.send(id, CB_SETCURSEL, i, 0);
                 }
                 Some(Value::Color(_)) => unsafe {
                     InvalidateRect(GetDlgItem(self.hwnd, id as i32), null(), 0);
@@ -296,7 +296,7 @@ impl SettingsWindow {
                 Value::Text(String::from_utf16_lossy(&text[..n as usize]))
             }
             Control::Check => Value::Check(self.send(id, BM_GETCHECK, 0, 0) == 1),
-            Control::Choice(_) => Value::Choice(usize::try_from(self.send(id, CB_GETCURSEL, 0, 0)).ok()),
+            Control::Choice(_) => Value::Choice(usize::try_from(self.send(id, CB_GETCURSEL, 0, 0)).ok()?),
             Control::Slider(..) => Value::Slider(self.send(id, TBM_GETPOS, 0, 0) as u32),
             Control::Color => return None,
         })

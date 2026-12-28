@@ -1,0 +1,15 @@
+[package]
+name = "petcursor-wasm"
+description = "PetCursor for the GNOME extension, as WebAssembly"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+petcursor-art = { path = "../art" }
+petcursor-brain = { path = "../brain" }
+petcursor-pets = { path = "../pets" }

@@ -1,6 +1,6 @@
 /target/
 /dist/
 *.res
-/crates/brain/tests/trace.txt
 __pycache__/
 .DS_Store
+/gnome/petcursor@chronnie/petcursor.wasm

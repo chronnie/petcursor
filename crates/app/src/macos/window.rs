@@ -213,7 +213,7 @@ impl SettingsWindow {
                 }
                 (Widget::Choice(w), v) => {
                     w.setEnabled(enabled);
-                    let index = if let Some(Value::Choice(Some(i))) = v { i as isize } else { -1 };
+                    let index = if let Some(Value::Choice(i)) = v { i as isize } else { -1 };
                     w.selectItemAtIndex(index);
                 }
                 (Widget::Color(w), v) => {
@@ -261,7 +261,7 @@ impl SettingsWindow {
         Some(match &self.widgets[i] {
             Widget::Text(w) => Value::Text(w.stringValue().to_string()),
             Widget::Check(w) => Value::Check(w.state() == NSControlStateValueOn),
-            Widget::Choice(w) => Value::Choice(usize::try_from(w.indexOfSelectedItem()).ok()),
+            Widget::Choice(w) => Value::Choice(usize::try_from(w.indexOfSelectedItem()).ok()?),
             Widget::Color(w) => {
                 let c = w.color().colorUsingColorSpace(&NSColorSpace::sRGBColorSpace())?;
                 Value::Color([c.redComponent(), c.greenComponent(), c.blueComponent()].map(|v| (v * 255.).round() as u8))

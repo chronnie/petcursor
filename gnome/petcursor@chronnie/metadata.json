@@ -1,0 +1,8 @@
+{
+  "uuid": "petcursor@chronnie",
+  "name": "PetCursor",
+  "description": "Up to three cats and dogs that live on your desktop and chase your mouse pointer. Choose from twelve looks or make your own.\n\nThe pets are drawn from the cat of Eye and Mouse Extended by alexeylovchikov, GPL-3.0.",
+  "shell-version": ["46", "47", "48", "49", "50"],
+  "url": "https://github.com/chronnie/petcursor",
+  "version-name": "1.0.0"
+}

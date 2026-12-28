@@ -40,6 +40,9 @@ struct Slot {
     /// Runs straight at the pointer
     leader: bool,
     cat: Cat,
+    /// Waits for a pet that it would push into a corner: where the pointer was, and for
+    /// how long it goes on waiting
+    waiting: Option<(Pt, f64)>,
 }
 
 pub struct World {
@@ -90,7 +93,7 @@ impl World {
                 true => Cat::new(pet.size, rest_distance, p, rng),
                 false => Cat::companion(pet.size, rest_distance, pet.place, p, rng),
             };
-            let slot = Slot { pet, leader, cat };
+            let slot = Slot { pet, leader, cat, waiting: None };
             match self.slots.get_mut(i) {
                 Some(s) => *s = slot,
                 None => self.slots.push(slot),
@@ -107,6 +110,7 @@ impl World {
 
     pub fn step(&mut self, dt: f64, x: f64, y: f64, button_down: bool) -> Step {
         let pointer = Pt { x, y };
+        let before: Vec<Pt> = self.slots.iter().map(|s| s.cat.p).collect();
         let mut out = Step { pets: Vec::with_capacity(self.slots.len()), all_asleep: true };
         let mut others: Vec<Other> = Vec::with_capacity(self.slots.len());
         for slot in &mut self.slots {
@@ -117,12 +121,29 @@ impl World {
                 c.release(pointer, &self.screens);
             }
             let hovered = c.state == State::SulkSleep && over(c);
+            if let Some((at, left)) = &mut slot.waiting {
+                *left -= dt;
+                if *left <= 0. || dist(*at, pointer) > 30. || c.pressing {
+                    slot.waiting = None;
+                }
+            }
+            // While it waits, it sits where it is, as if the pointer were next to it
+            let goal = match slot.waiting {
+                Some(_) => Pt { x: c.p.x + if c.left { -1. } else { 1. }, y: c.p.y },
+                None => pointer,
+            };
             if slot.leader {
-                c.tick(dt, pointer, hovered, &self.screens);
+                c.tick(dt, goal, hovered, &self.screens);
             } else {
-                c.step(dt, pointer, hovered, &others, &self.screens);
+                c.step(dt, goal, hovered, &others, &self.screens);
             }
             others.push(c.as_other());
+        }
+        self.prevent_jumps(&before, pointer);
+        for slot in &self.slots {
+            let c = &slot.cat;
+            let half = slot.pet.size * HIT_SIZE / 2.;
+            let over = |c: &Cat| (x - c.p.x).abs() < half && (y - c.p.y).abs() < half;
             if c.state != State::Sleep || c.pressing {
                 out.all_asleep = false;
             }
@@ -136,6 +157,37 @@ impl World {
             });
         }
         out
+    }
+
+    /// To keep its distance, a pet in a corner may have to jump over the one that comes at
+    /// it. Then that one waits instead, unless the user moves it.
+    fn prevent_jumps(&mut self, before: &[Pt], pointer: Pt) {
+        let calm = |c: &Cat| !matches!(c.state, State::Held | State::Thrown | State::Landed | State::Avoid | State::SulkSleep);
+        // Undoing one jump can cause the next one
+        for _ in 0..MAX_PETS {
+            let jumped = |i: &usize| calm(&self.slots[*i].cat) && dist(self.slots[*i].cat.p, before[*i]) > self.slots[*i].pet.size * 0.25;
+            let Some(i) = (0..self.slots.len()).find(jumped) else { return };
+            // It stays where it was, and so do those that are too close to that, and those
+            // that are too close to where they were
+            let mut back = vec![i];
+            let mut next = 0;
+            while let Some(&b) = back.get(next) {
+                next += 1;
+                for k in 0..self.slots.len() {
+                    let reach = (self.slots[k].pet.size + self.slots[b].pet.size) / 2. * companion::NEAREST;
+                    if !back.contains(&k) && dist(self.slots[k].cat.p, before[b]) < reach {
+                        back.push(k);
+                    }
+                }
+            }
+            if back.iter().any(|&k| !calm(&self.slots[k].cat)) {
+                return;
+            }
+            for k in back {
+                self.slots[k].cat.p = before[k];
+                self.slots[k].waiting = Some((pointer, 2.));
+            }
+        }
     }
 
     /// How far the two closest pets are from overlapping, in pixels

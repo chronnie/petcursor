@@ -1,0 +1,15 @@
+[package]
+name = "petcursor-pets"
+description = "What all PetCursor programs share: the images, the settings and what the settings window shows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+petcursor-art = { path = "../art" }
+petcursor-brain = { path = "../brain" }
+
+[build-dependencies]
+petcursor-art = { path = "../art" }
+petcursor-brain = { path = "../brain" }

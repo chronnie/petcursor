@@ -80,6 +80,10 @@ impl Mask {
     pub fn shrink(&self, times: usize) -> Mask {
         (0..times).fold(self.clone(), |m, _| Mask::new(|i| m.0[i] && !m.neighbors(i).contains(&false)))
     }
+    /// Whether a pixel or one next to it is in the mask
+    pub fn grow_one(&self, i: usize) -> bool {
+        self.0[i] || self.neighbors(i).contains(&true)
+    }
     /// The connected parts, also over corners
     pub fn parts(&self) -> Vec<Vec<usize>> {
         let mut seen = vec![false; N * N];
@@ -150,8 +154,11 @@ impl Canvas {
         self.drawn[i] = self.drawn[i].max(a);
     }
     pub fn fill(&mut self, points: &[V], color: Color) {
+        self.fill_with(points, |_| color);
+    }
+    pub fn fill_with(&mut self, points: &[V], color: impl Fn(V) -> Color) {
         for (i, a) in polygon(points, 0.) {
-            self.blend(i, color, a);
+            self.blend(i, color(place(i)), a);
         }
     }
     pub fn line(&mut self, points: &[V], width: f32, color: Color) {

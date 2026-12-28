@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How one pet behaves. A port of catBrain.js from Eye and Mouse Extended
-//! (c) alexeylovchikov, and of calicoBrain.js from this repository (see companion.rs).
+//! (c) alexeylovchikov.
 //! Coordinates have their origin at the top left, with y pointing down.
 use crate::companion::Companion;
 use std::f64::consts::PI;

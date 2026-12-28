@@ -3,8 +3,9 @@
 //! pet's body.
 mod window;
 
-use crate::{artist::*, settings::*, WINDOW_SCALE};
+use crate::WINDOW_SCALE;
 use petcursor_brain::{anchor_and_scale, frame_name, PetView, World};
+use petcursor_pets::{artist::*, settings::*};
 use std::{
     cell::{Cell, RefCell},
     mem::zeroed,
@@ -455,7 +456,7 @@ fn rehearse() {
     assert_eq!(pets().len(), before - 1, "remove a pet");
     window::click(hwnd, window::ADD);
     assert_eq!(pets().len(), before, "add a pet");
-    window::choose(hwnd, Field::Preset, 8);
+    window::choose(hwnd, Field::Preset, 9);
     window::choose(hwnd, Field::Place, 1);
     window::slide(hwnd, Field::Size, 140);
     window::write(hwnd, Field::Name, "Rex");

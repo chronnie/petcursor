@@ -14,11 +14,47 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: cargo fmt --all --check
-      - run: tools/bundle_brain.sh
-      - name: The cats of the GNOME version never overlap
-        run: node tools/check_overlap.js
-      - name: Behavior, drawing and settings
-        run: node tools/record_trace.js && cargo test --release --locked
+      - run: cargo test --release --locked
+
+  gnome-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: rustup target add wasm32-unknown-unknown
+      - run: gnome/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: gnome, path: dist/petcursor-gnome.zip, if-no-files-found: error }
+
+  gnome:
+    needs: gnome-build
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        ubuntu: ['24.04', '25.04', '25.10', '26.04'] # GNOME 46, 48, 49 and 50
+    runs-on: ubuntu-latest
+    container: ubuntu:${{ matrix.ubuntu }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: gnome, path: dist }
+      - name: Install GNOME
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
+            gnome-shell gjs gir1.2-gtk-4.0 gir1.2-adw-1 dbus-daemon xvfb xauth unzip python3-dbusmock \
+            libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 adwaita-icon-theme fonts-noto-core fonts-noto-color-emoji > /dev/null
+      # GNOME Shell does not start without a system bus and somebody who answers for logind
+      - run: |
+          mkdir -p /run/dbus && dbus-daemon --system --fork
+          (python3 -m dbusmock --system --template logind > /dev/null 2>&1 &)
+          sleep 2
+      - run: gnome/test/run.sh snapshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: 'snapshots-gnome-${{ matrix.ubuntu }}', path: snapshots }
 
   windows:
     runs-on: windows-latest
@@ -34,40 +70,15 @@ jobs:
           Push-Location packaging/windows; & $rc.FullName /nologo /fo petcursor.res petcursor.rc; Pop-Location
           $env:PETCURSOR_RES = "$PWD\packaging\windows\petcursor.res"
           cargo build --release --locked -p petcursor; if ($LASTEXITCODE) { exit 1 }
-          New-Item -ItemType Directory -Force dist, snapshots | Out-Null
+          New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/petcursor.exe dist/PetCursor.exe
-      - name: Run it, and measure it
+      - name: Use it
         shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $env:PETCURSOR_CONFIG = "$PWD\config"
-          $env:PETCURSOR_SNAPSHOT = "$PWD\snapshots\pet"
-          $p = Start-Process dist/PetCursor.exe -PassThru
-          if (-not $p.WaitForExit(30000)) { throw 'it did not quit after the snapshot' }
-          if ($p.ExitCode) { throw "the rehearsal failed: $($p.ExitCode)" }
-          $env:PETCURSOR_SNAPSHOT = $null
-          foreach ($i in 0, 1, 'settings') { if (-not (Test-Path "snapshots/pet-$i.bmp")) { throw "no picture of $i" } }
-          Add-Content config/settings.txt "`n[pet]`nname = Husky`nspecies = dog`npattern = solid`nmain = #707886`nlight = #f6f8fa`nplace = bottom-right"
-
-          $p = Start-Process dist/PetCursor.exe -PassThru
-          function Cpu { $p.Refresh(); if ($p.HasExited) { throw 'it crashed' }; $p.TotalProcessorTime.TotalSeconds }
-          Start-Sleep 3; $a = Cpu
-          for ($i = 0; $i -lt 400; $i++) {
-            $x = [int](500 + 300 * [Math]::Cos($i / 40)); $y = [int](380 + 200 * [Math]::Sin($i / 40))
-            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $x, $y
-            Start-Sleep -Milliseconds 25
-          }
-          $b = Cpu; Start-Sleep 1
-          $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $image = New-Object System.Drawing.Bitmap $s.Width, $s.Height
-          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
-          $image.Save("$PWD\snapshots\screen.png")
-          Start-Sleep 20; $c = Cpu; Start-Sleep 10; $d = Cpu
-          "CPU while chasing for 10s: {0:N2}s; asleep for 10s: {1:N2}s; private memory: {2:N1} MB" -f ($b - $a), ($d - $c), ($p.PrivateMemorySize64 / 1MB)
-          Stop-Process $p
+        run: tools/test-windows.ps1 dist/PetCursor.exe snapshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: windows, path: dist/PetCursor.exe, if-no-files-found: error }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with: { name: snapshots-windows, path: snapshots, if-no-files-found: error }
 
   macos:
@@ -89,7 +100,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, windows, macos]
+    needs: [tests, gnome, windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -97,7 +108,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: artifacts }
       - run: |
-          mkdir release && cp artifacts/windows/PetCursor.exe artifacts/macos/PetCursor-macos.zip release/
+          mkdir release && cp artifacts/windows/PetCursor.exe artifacts/macos/PetCursor-macos.zip artifacts/gnome/petcursor-gnome.zip release/
           cd release && sha256sum * > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "PetCursor $GITHUB_REF_NAME" --generate-notes
         env:

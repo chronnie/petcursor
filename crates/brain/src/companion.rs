@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pet that has company, or a place of its own. Instead of running straight at the
 //! pointer it runs to a seat, and it stays away from the pets before it in the list.
-//! With one other pet it does the same as calicoBrain.js of the GNOME extension.
 use crate::cat::{State::*, *};
 use std::f64::consts::PI;
+
+/// The distance pets always keep, as a part of their size
+pub(crate) const NEAREST: f64 = 1.15;
 
 /// Where a pet likes to be
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -115,7 +117,7 @@ impl Cat {
     /// The distance it never goes below, and the one where it starts to step aside
     fn gaps(&self, o: &Other) -> (f64, f64) {
         let size = (self.size + o.size) / 2.;
-        (size * 1.15, size * 1.4)
+        (size * NEAREST, size * 1.4)
     }
 
     /// The nearest free seat around the pointer
@@ -163,6 +165,14 @@ impl Cat {
         best
     }
 
+    /// The pointer came to it, so it lets itself be touched instead of running to its seat
+    fn stays(&self, c: Pt, others: &[Other]) -> bool {
+        let t = self.companion.as_ref().unwrap();
+        dist(self.p, c) <= t.ring
+            && (t.place == Place::Around || self.state != Run)
+            && others.iter().all(|o| dist(self.p, o.p) >= self.gaps(o).0)
+    }
+
     /// Its spot in the corner, next to those who live there already. None when it is out.
     fn at_home(&mut self, c: Pt, others: &[Other], sc: &Screens) -> Option<Pt> {
         let (right, bottom) = self.me().place.corner()?;
@@ -175,8 +185,10 @@ impl Cat {
         let home = (0..200).map(spot).find(free).unwrap_or_else(|| spot(0));
         let (p, size) = (self.p, self.size);
         let t = self.me();
-        let near = dist(c, p).min(dist(c, home));
-        t.out = if t.out { dist(c, home) < size * 4.5 + 220. } else { near < size * 1.8 + 120. };
+        // It comes out for a pointer that is near its home, or right on top of it, but not
+        // for one that it passes on the way home
+        let away = dist(c, home);
+        t.out = if t.out { away < size * 3. + 200. } else { away < size * 1.8 + 120. || dist(c, p) < size * 0.5 };
         t.home = Some(home);
         (!t.out).then_some(home)
     }
@@ -311,6 +323,7 @@ impl Cat {
         let target = match self.lap_target(dt, c) {
             Some(t) => t,
             None if self.me().settled.is_some() => self.p,
+            None if home.is_none() && self.stays(c, others) => self.p,
             None => home.unwrap_or_else(|| self.seat(c, others, sc)),
         };
         self.tick(dt, target, hovered, sc);
