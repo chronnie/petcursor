@@ -99,8 +99,11 @@ Measured with three pets, as a share of one CPU core:
 |---|---|---|---|
 | Windows (GitHub's virtual machine) | about 4% | about 0% | 21 MB |
 | macOS (Intel Mac) | about 12% | 0.3% | 43 MB |
+| GNOME 49 (Intel Core i9, NVIDIA graphics) | about 6% | 0.8% | 70 MB |
 
-For the first seconds it is about 20%, because every image is drawn once, when it is first needed. After that, most of the work is the system moving the windows.
+For GNOME this is what GNOME Shell needs on top of what it needs anyway. It takes much more on a computer that draws without a graphics card.
+
+On every system the first seconds need more, about 20% on Windows, because every image is drawn once, when it is first needed. After that, most of the work is the system moving the windows.
 
 ## Build it yourself
 
