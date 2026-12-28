@@ -1,0 +1,71 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nao:
+    name: So não Rust với bản JS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: cong-cu/gop.sh && node cong-cu/thu-nao.js && node cong-cu/vet-js.js
+      - run: cargo test --release --locked -p meo-nao -- --nocapture
+  windows:
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static --remap-path-prefix=${{ github.workspace }}=.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build
+        shell: pwsh
+        run: |
+          $rc = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\rc.exe' | Sort-Object FullName | Select-Object -Last 1
+          Set-Content win/meo.rc '1 ICON "meo.ico"'; Push-Location win; & $rc.FullName /nologo /fo meo.res meo.rc; Pop-Location
+          $env:MEO_RES = "$PWD\win\meo.res"; cargo build --release --locked -p meo; if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force dist, chup | Out-Null; Copy-Item target/release/meo.exe dist/Meo.exe
+      - name: Chạy thử trên Windows thật
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $env:MEO_CHUP = "$PWD\chup\meo"; $p = Start-Process dist/Meo.exe -PassThru; if (-not $p.WaitForExit(20000)) { throw 'khong tu thoat' }; $env:MEO_CHUP = $null
+          if (-not (Test-Path chup/meo-0.bmp) -or -not (Test-Path chup/meo-1.bmp)) { throw 'khong co hinh meo' }
+          $p = Start-Process dist/Meo.exe -PassThru; Start-Sleep 3; $p.Refresh(); $a = $p.TotalProcessorTime.TotalSeconds
+          for ($i = 0; $i -lt 400; $i++) { $t = $i / 40; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](500 + 300 * [Math]::Cos($t))), ([int](380 + 200 * [Math]::Sin($t))); Start-Sleep -Milliseconds 25 }
+          $p.Refresh(); $b = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 1
+          $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $im = New-Object System.Drawing.Bitmap $s.Width, $s.Height; [System.Drawing.Graphics]::FromImage($im).CopyFromScreen(0, 0, 0, 0, $im.Size); $im.Save("$PWD\chup\man-hinh.png")
+          Start-Sleep 20; $p.Refresh(); if ($p.HasExited) { throw 'app bi thoat' }; $c = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh(); $d = $p.TotalProcessorTime.TotalSeconds
+          "Chuot chay ~10s: {0:N2}s CPU; nghi 10s: {1:N2}s CPU; RAM rieng: {2:N1} MB; working set: {3:N1} MB" -f ($b - $a), ($d - $c), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB); Stop-Process $p
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: windows, path: dist/Meo.exe, if-no-files-found: error }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: chup-windows, path: chup, if-no-files-found: error }
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin && mac/build.sh
+      - run: mkdir -p chup && MEO_CHUP=chup/meo dist/Meo.app/Contents/MacOS/Meo && ls -l chup/meo-0.png chup/meo-1.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: mac, path: dist/Meo-mac.zip, if-no-files-found: error }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: chup-mac, path: chup, if-no-files-found: error }
+  phat-hanh:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [nao, windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: goi }
+      - run: mkdir ra && cp goi/windows/Meo.exe goi/mac/Meo-mac.zip ra/ && cd ra && sha256sum * > SHA256SUMS.txt && gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,7 @@
+{
+  "uuid": "meo-tam-the@local",
+  "name": "Mèo tam thể",
+  "description": "Con mèo tam thể chạy quanh chuột cùng mèo cam của Eye and Mouse Extended và không đứng đè lên nó. Bật/tắt, cỡ và khoảng cách theo cài đặt Cat của extension đó. Dựa trên Eye and Mouse Extended của alexeylovchikov, GPL-3.0.",
+  "shell-version": ["49"],
+  "version-name": "1.0"
+}

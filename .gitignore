@@ -1,0 +1,7 @@
+target/
+dist/
+*.res
+win/meo.rc
+core/meo.js
+nao/tests/vet.txt
+.DS_Store
