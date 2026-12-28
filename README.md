@@ -97,10 +97,10 @@ Measured with three pets, as a share of one CPU core:
 
 | | Chasing | Asleep | Memory |
 |---|---|---|---|
-| Windows (GitHub's virtual machine) | about 20% | about 0% | 21 MB |
-| macOS (Intel Mac) | about 10% | 0.2% | 43 MB |
+| Windows (GitHub's virtual machine) | about 4% | about 0% | 21 MB |
+| macOS (Intel Mac) | about 12% | 0.3% | 43 MB |
 
-The first laps take a little more, because every image is drawn once, when it is first needed. After that, most of the work is the system moving the windows.
+For the first seconds it is about 20%, because every image is drawn once, when it is first needed. After that, most of the work is the system moving the windows.
 
 ## Build it yourself
 
