@@ -46,6 +46,26 @@ Các link dưới đây luôn tải bản mới nhất. Mọi phiên bản và c
   gnome-extensions enable petcursor@chronnie
   ```
 
+  Từ đó bạn bật tắt lúc nào cũng được trong app *Extensions*, không cần đăng xuất.
+
+  <details><summary>Chạy ngay mà không cần đăng xuất</summary>
+
+  GNOME chỉ tìm extension mới lúc đăng nhập, nhưng bạn có thể bảo nó nạp ngay:
+
+  1. Cài file zip như trên.
+  2. Bấm <kbd>Alt</kbd>+<kbd>F2</kbd>, gõ `lg` rồi Enter để mở Looking Glass, công cụ gỡ lỗi có sẵn của GNOME.
+  3. Dán dòng này vào tab *Evaluator* rồi Enter:
+
+     ```js
+     Main.extensionManager.lookup('petcursor@chronnie') || Main.extensionManager.loadExtension(Main.extensionManager.createExtensionObject('petcursor@chronnie', Gio.File.new_for_path(GLib.get_user_data_dir() + '/gnome-shell/extensions/petcursor@chronnie'), 2)).then(() => Main.extensionManager.enableExtension('petcursor@chronnie'))
+     ```
+
+  4. Bấm <kbd>Esc</kbd> để đóng.
+
+  Chỉ cần làm một lần, lần đăng nhập sau PetCursor tự chạy. Khi cập nhật lên bản mới thì hãy đăng xuất rồi đăng nhập lại.
+
+  </details>
+
 Có cảnh báo là vì chương trình chưa được ký số. Mỗi bản phát hành có kèm `SHA256SUMS.txt` để đối chiếu file tải về.
 
 ## Tuỳ chỉnh

@@ -67,6 +67,26 @@ Log out and back in, and turn it on:
 gnome-extensions enable petcursor@chronnie
 ```
 
+After that you can turn it on and off at any time in the *Extensions* app, without logging out.
+
+<details><summary>Start it without logging out</summary>
+
+GNOME only looks for new extensions when you log in, but you can tell it to load this one now:
+
+1. Install the zip file as above.
+2. Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd>. This opens Looking Glass, GNOME's own debugging tool.
+3. Paste this line into the *Evaluator* tab and press <kbd>Enter</kbd>:
+
+   ```js
+   Main.extensionManager.lookup('petcursor@chronnie') || Main.extensionManager.loadExtension(Main.extensionManager.createExtensionObject('petcursor@chronnie', Gio.File.new_for_path(GLib.get_user_data_dir() + '/gnome-shell/extensions/petcursor@chronnie'), 2)).then(() => Main.extensionManager.enableExtension('petcursor@chronnie'))
+   ```
+
+4. Press <kbd>Esc</kbd> to close Looking Glass.
+
+You need this only once: PetCursor also starts at your next login. When you update to a new version, log out and back in.
+
+</details>
+
 To build it yourself, see [below](#build-it-yourself). Other desktops, such as KDE Plasma, are not supported.
 
 ## Settings
