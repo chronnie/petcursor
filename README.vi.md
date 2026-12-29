@@ -30,11 +30,11 @@ Chỉnh tới đâu thấy ngay tới đó.
 
 ## Cài đặt
 
-Tải ở [trang phát hành](https://github.com/chronnie/petcursor/releases).
+Các link dưới đây luôn tải bản mới nhất. Mọi phiên bản và các thay đổi nằm ở [trang phát hành](https://github.com/chronnie/petcursor/releases).
 
-- **Windows 10/11 (64-bit):** tải `PetCursor.exe` rồi mở, không cần cài. Nếu SmartScreen cảnh báo, chọn *More info → Run anyway*.
-- **macOS 12 trở lên:** giải nén `PetCursor-macos.zip`, kéo `PetCursor.app` vào Applications rồi mở. Nếu bị chặn, vào *System Settings → Privacy & Security → Open Anyway*.
-- **Linux với GNOME 46 đến 50 (Ubuntu 24.04 đến 26.04):** tải `petcursor-gnome.zip` rồi chạy
+- **Windows 10/11 (64-bit):** tải [`PetCursor.exe`](https://github.com/chronnie/petcursor/releases/latest/download/PetCursor.exe) rồi mở, không cần cài. Nếu SmartScreen cảnh báo, chọn *More info → Run anyway*.
+- **macOS 12 trở lên:** tải và giải nén [`PetCursor-macos.zip`](https://github.com/chronnie/petcursor/releases/latest/download/PetCursor-macos.zip), kéo `PetCursor.app` vào Applications rồi mở. Nếu bị chặn, vào *System Settings → Privacy & Security → Open Anyway*.
+- **Linux với GNOME 46 đến 50 (Ubuntu 24.04 đến 26.04):** tải [`petcursor-gnome.zip`](https://github.com/chronnie/petcursor/releases/latest/download/petcursor-gnome.zip) rồi chạy
 
   ```bash
   gnome-extensions install petcursor-gnome.zip

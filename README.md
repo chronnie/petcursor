@@ -38,12 +38,12 @@ You see every change at once, on the preview and on the screen.
 
 ## Install
 
-Downloads are on the [releases page](https://github.com/chronnie/petcursor/releases).
+These links always give you the latest version. All versions, and what changed in them, are on the [releases page](https://github.com/chronnie/petcursor/releases).
 
 | System | How |
 |---|---|
-| **Windows** 10/11, 64-bit | Download `PetCursor.exe` and open it. There is nothing to install. |
-| **macOS** 12 or later, Intel and Apple silicon | Unzip `PetCursor-macos.zip`, move `PetCursor.app` to Applications and open it. |
+| **Windows** 10/11, 64-bit | Download [`PetCursor.exe`](https://github.com/chronnie/petcursor/releases/latest/download/PetCursor.exe) and open it. There is nothing to install. |
+| **macOS** 12 or later, Intel and Apple silicon | Download and unzip [`PetCursor-macos.zip`](https://github.com/chronnie/petcursor/releases/latest/download/PetCursor-macos.zip), move `PetCursor.app` to Applications and open it. |
 | **Linux** with GNOME 46 to 50, such as Ubuntu 24.04 to 26.04 | See [below](#gnome). |
 
 The programs are not signed, so the system warns you the first time:
@@ -55,7 +55,7 @@ Every release comes with `SHA256SUMS.txt` to check your download against.
 
 ### GNOME
 
-On Wayland a normal program cannot see the pointer outside its own windows, so here PetCursor is a GNOME Shell extension. Download `petcursor-gnome.zip` and run
+On Wayland a normal program cannot see the pointer outside its own windows, so here PetCursor is a GNOME Shell extension. Download [`petcursor-gnome.zip`](https://github.com/chronnie/petcursor/releases/latest/download/petcursor-gnome.zip) and run
 
 ```bash
 gnome-extensions install petcursor-gnome.zip
